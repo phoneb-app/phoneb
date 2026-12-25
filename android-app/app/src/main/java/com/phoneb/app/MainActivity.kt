@@ -30,6 +30,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.text.Collator
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
@@ -360,25 +362,47 @@ class MainActivity : AppCompatActivity() {
     private fun showBlockedAppsDialog() {
         val pm = packageManager
         val launchIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
-        val apps = pm.queryIntentActivities(launchIntent, 0)
-            .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
-            .distinctBy { it.first }
-            .filter { it.first != packageName }
-            .sortedBy { it.second.lowercase() }
+        val appMap = LinkedHashMap<String, String>()
+        pm.queryIntentActivities(launchIntent, 0).forEach { ri ->
+            val pkg = ri.activityInfo.packageName
+            if (pkg != packageName && !appMap.containsKey(pkg)) {
+                appMap[pkg] = ri.loadLabel(pm).toString().ifBlank { pkg }
+            }
+        }
+        // Also merge any recently seen notification packages (e.g., apps without launcher icon)
+        BridgeNotificationListener.recentNotifPackages.forEach { (pkg, label) ->
+            if (pkg != packageName && !appMap.containsKey(pkg)) {
+                appMap[pkg] = label.ifBlank { pkg }
+            }
+        }
 
         val blocked = prefs.blockedPackages.toMutableSet()
-        val labels = apps.map { "${it.second} (${it.first})" }.toTypedArray()
+        val collator = Collator.getInstance(Locale.KOREAN)
+        // Put already-blocked apps first, then Korean alphabetical order
+        val apps = appMap.entries
+            .map { it.key to it.value }
+            .sortedWith(
+                compareByDescending<Pair<String, String>> { blocked.contains(it.first) }
+                    .thenComparator { a, b -> collator.compare(a.second, b.second) }
+            )
+
+        if (apps.isEmpty()) {
+            Toast.makeText(this, "표시할 앱 목록이 없습니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val labels = apps.map { "${it.second}\n(${it.first})" }.toTypedArray()
         val checked = BooleanArray(apps.size) { blocked.contains(apps[it].first) }
 
         AlertDialog.Builder(this)
-            .setTitle("PC로 보내지 않을 앱 체크")
+            .setTitle("알림 숨길 앱 선택 (OTP는 유지)")
             .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
                 val pkg = apps[which].first
                 if (isChecked) blocked.add(pkg) else blocked.remove(pkg)
             }
             .setPositiveButton("저장") { _, _ ->
                 prefs.blockedPackages = blocked
-                Toast.makeText(this, "차단 앱 ${blocked.size}개 저장됨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "차단 앱 ${blocked.size}개 저장됨 (인증번호는 유지)", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("취소", null)
             .show()

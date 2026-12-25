@@ -21,6 +21,7 @@ class BridgeNotificationListener : NotificationListenerService() {
         @Volatile
         private var instance: BridgeNotificationListener? = null
         private val replyCache = ConcurrentHashMap<String, ReplyTarget>()
+        val recentNotifPackages = ConcurrentHashMap<String, String>()
 
         private val MESSAGING_PACKAGES = setOf(
             "com.kakao.talk",
@@ -85,9 +86,6 @@ class BridgeNotificationListener : NotificationListenerService() {
         if ((notif.flags and Notification.FLAG_ONGOING_EVENT) != 0) return
         if ((notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
-        val prefs = SecurePrefs(applicationContext)
-        if (prefs.blockedPackages.contains(pkg)) return
-
         val extras = notif.extras ?: return
         val title = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "")
         val bigText = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: "")
@@ -96,6 +94,9 @@ class BridgeNotificationListener : NotificationListenerService() {
         if (title.isEmpty() && body.isEmpty()) return
 
         val appName = resolveAppName(pkg)
+        if (recentNotifPackages.size < 128) {
+            recentNotifPackages[pkg] = appName
+        }
         val combined = if (title.isNotEmpty() && !body.contains(title)) "$title $body" else body
 
         // Cache RemoteInput if notification supports direct inline reply
@@ -109,12 +110,16 @@ class BridgeNotificationListener : NotificationListenerService() {
             }
         }
 
-        // Priority 1: Korean OTP extraction (KakaoTalk AlimTalk, PASS, Toss, Naver, Banks, SMS)
+        // Priority 1: Korean OTP extraction ALWAYS runs BEFORE blocked-package filter
+        // so blocking KakaoTalk/Toss/Bank noisy notifications never suppresses AlimTalk/app OTPs!
         val otp = KoreanOtpParser.parse(combined, appName, title)
         if (otp != null) {
             BridgeBus.sendOtp(otp, pkg, sbn.key)
             return
         }
+
+        val prefs = SecurePrefs(applicationContext)
+        if (prefs.blockedPackages.contains(pkg)) return
 
         // Priority 2: SMS / Messenger vs General App notification
         val isMessenger = MESSAGING_PACKAGES.contains(pkg) || canReply
