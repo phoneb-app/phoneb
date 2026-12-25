@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PhoneB — 3분 설치 가이드</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="site.js"></script>
+</head>
+<body>
+  <header>
+    <div class="w nav-inner">
+      <a class="brand" href="./"><img src="icon.svg" alt="" />PhoneB</a>
+      <nav>
+        <a href="./">홈</a>
+        <a href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB-Windows.zip">Windows 받기</a>
+        <a href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB.apk">APK 받기</a>
+        <button id="themeToggle" class="theme-btn" aria-label="테마 전환">🌙</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="w" style="max-width:780px;">
+      <h1>PhoneB 3분 설치 가이드</h1>
+      <p class="desc">최초 1회만 설정해 두면 이후엔 윈도우 부팅과 동시에 자동으로 연결됩니다.</p>
+
+      <div class="step">
+        <span class="step-num">STEP 1 · PC 설치</span>
+        <h3>Windows에서 PhoneB 실행하기</h3>
+        <ol>
+          <li><a href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB-Windows.zip" style="color:var(--accent);font-weight:700;">PhoneB-Windows.zip</a>을 다운로드해 원하는 폴더(예: <code>C:\PhoneB</code>)에 압축을 풉니다.</li>
+          <li><strong>같은 집 Wi-Fi</strong>로 연결할 경우, 최초 1회 <code>Allow_WiFi_Firewall.bat</code>를 더블클릭해 사설 Wi-Fi 방화벽만 허용합니다.</li>
+          <li><code>PhoneB.exe</code>를 실행하면 우측 하단 작업표시줄 트레이에 아이콘이 나타납니다.</li>
+          <li><em>(선택)</em> PC 켤 때 자동 실행하려면 <code>Register_Startup.ps1</code>을 우클릭 → <strong>PowerShell에서 실행</strong>합니다.</li>
+        </ol>
+        <div class="callout">
+          <strong>💡 밖에서 5G/LTE로도 연결하고 싶거나, 폰에 유니콘 Pro/AdGuard를 켜둔다면?</strong><br />
+          PC에 무료 <a href="https://tailscale.com/download/windows" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline;">Tailscale</a>을 설치·로그인한 뒤 <code>Setup_Tailscale_Funnel.ps1</code>을 1회 실행하세요. 폰에 Tailscale을 깔지 않아도 유니콘 VPN과 충돌 없이 어디서나 연결됩니다!
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-num">STEP 2 · 갤럭시/안드로이드 설치</span>
+        <h3>폰에 PhoneB.apk 설치 & 권한 허용</h3>
+        <ol>
+          <li>폰에서 <a href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB.apk" style="color:var(--accent);font-weight:700;">PhoneB.apk</a>를 다운로드해 설치합니다.</li>
+          <li><strong>Play 프로텍트 차단이 뜰 경우 (한국 SMS/알림 권한 정책):</strong><br />
+            Play 스토어 → 우측 상단 프로필 → <strong>Play 프로텍트</strong> → ⚙ 설정 → <strong>앱 검사</strong>를 잠깐 끈 뒤 APK를 설치하고, 설치 직후 다시 켜주세요.
+          </li>
+          <li><strong>Android 15/16 제한된 설정 해제 (최초 1회):</strong><br />
+            PhoneB 앱 상단의 <strong>[앱 정보 열기]</strong> 버튼 → 우측 상단 <strong>[⋮]</strong> → <strong>[제한된 설정 허용]</strong>을 누른 뒤, 메인 화면의 권한 1~5번을 순서대로 허용합니다.
+          </li>
+        </ol>
+        <div class="callout">
+          <strong>💡 폰 상단바에 "PhoneB 연결됨" 알림이 계속 떠있는 게 거슬린다면?</strong><br />
+          연결을 끊지 않고 알림만 숨길 수 있습니다: 알림을 길게 누름 → <strong>설정</strong> → <strong>PhoneB 연결 상태</strong> 채널만 OFF (연결·OTP·사진 전송은 100% 그대로 유지됩니다!).<br />
+          <em>※ 세부 채널이 안 보이면 폰 설정 → 알림 → 고급 설정 → <strong>앱별 알림 카테고리 관리</strong>를 켜주세요.</em>
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-num">STEP 3 · 1초 QR 페어링</span>
+        <h3>PC와 스마트폰 연결</h3>
+        <ol>
+          <li>PC 트레이의 PhoneB 아이콘 우클릭 → <strong>📱 QR로 스마트폰 연결</strong> 클릭.</li>
+          <li>폰 PhoneB 앱에서 <strong>📷 QR 스캔 연결</strong>을 눌러 스캔하면 즉시 <code>🟢 연결됨</code>으로 바뀝니다.</li>
+          <li>트레이 → <strong>🧪 테스트 팝업</strong>으로 팝업 위치를 확인하세요.</li>
+        </ol>
+      </div>
+
+      <div class="step">
+        <span class="step-num">STEP 4 · 브라우저 확장 (선택 · OTP 자동입력)</span>
+        <h3>크롬 / 웨일 확장 프로그램 로드</h3>
+        <ol>
+          <li>크롬은 <code>chrome://extensions</code>, 네이버 웨일은 <code>whale://extensions</code> 주소창에 입력 → 우측 상단 <strong>개발자 모드 ON</strong>.</li>
+          <li><strong>압축해제된 확장 프로그램 로드</strong> 클릭 → 1단계에서 압축 푼 폴더 안의 <code>browser-extension</code> 폴더 선택.</li>
+          <li>PC 트레이 우클릭 → <strong>📋 브라우저 확장 토큰 복사</strong> 클릭 → 브라우저 우측 상단 PhoneB 확장 아이콘 → 토큰 칸에 <code>Ctrl+V</code> 붙여넣기 후 저장!</li>
+        </ol>
+      </div>
+
+      <div class="step">
+        <span class="step-num">꿀팁 · 단축키 & 사진 전송</span>
+        <h3>알아두면 편한 3가지 단축키</h3>
+        <ul>
+          <li><strong>폰 → PC 사진 전송:</strong> 갤러리에서 사진(여러 장 가능, 최대 20MB) 선택 → 공유 → <strong>PhoneB로 보내기</strong> → PC 다운로드 폴더 저장 + 바로 <code>Ctrl+V</code> 가능!</li>
+          <li><strong>PC → 폰 캡처/텍스트/파일 전송:</strong> <code>Win+Shift+S</code> 캡처나 텍스트/사진 파일 <code>Ctrl+C</code> 후 <code>Ctrl+Alt+C</code> (또는 트레이 최상단 클릭) → 폰 클립보드·삼성 갤러리 <code>PhoneB</code> 앨범으로 즉시 전송!</li>
+          <li><strong>PC → 폰 링크 열기:</strong> 주소 복사 후 <code>Ctrl+Alt+H</code> (또는 확장 팝업의 <strong>현재 탭 링크 폰으로 보내기</strong>).</li>
+        </ul>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="w">
+      <a href="./" style="text-decoration:underline;">← PhoneB 홈으로 돌아가기</a>
+    </div>
+  </footer>
+</body>
+</html>

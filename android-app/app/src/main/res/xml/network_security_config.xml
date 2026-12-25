@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Allows private home Wi-Fi LAN (192.168.x.x / 10.x.x.x / 172.16-31.x.x) and Tailscale CGNAT.
+         Public IP cleartext is strictly blocked in code by ProtocolModels.isSafeBridgeUrl(). -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>PhoneB</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 320px;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+      font-size: 13px;
+      padding: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+    .badges {
+      display: flex;
+      gap: 6px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+    }
+    .badge.ok { background: #064e3b; color: #34d399; }
+    .badge.err { background: #4c0519; color: #fda4af; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .label {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .otp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .otp-code {
+      font-family: Consolas, monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #34d399;
+    }
+    .otp-empty {
+      color: #64748b;
+      font-size: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #0ea5e9;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .btn-primary:hover { background: #0284c7; }
+    .btn-small {
+      background: #334155;
+      color: #f8fafc;
+      padding: 6px 10px;
+    }
+    .btn-small:hover { background: #475569; }
+    .mode-group {
+      display: flex;
+      gap: 6px;
+    }
+    .mode-btn {
+      flex: 1;
+      background: #0f172a;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+    .mode-btn.active {
+      background: #065f46;
+      color: #ecfdf5;
+      border-color: #10b981;
+    }
+    input[type="password"] {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+    .msg {
+      margin-top: 6px;
+      font-size: 11px;
+      min-height: 15px;
+      color: #34d399;
+    }
+    .msg.err { color: #fb7185; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">PhoneB</div>
+    <div class="badges">
+      <span id="pcBadge" class="badge">PC 대기</span>
+      <span id="phoneBadge" class="badge">폰 대기</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">최근 수신 인증번호 (OTP)</span>
+    <div id="otpBox" class="otp-row">
+      <span class="otp-empty">수신된 인증번호 없음</span>
+    </div>
+  </div>
+
+  <button id="handoffBtn" class="btn-primary">📱 현재 탭 링크 폰으로 보내기</button>
+
+  <div class="card">
+    <span class="label">OTP 자동입력 방식</span>
+    <div class="mode-group">
+      <button id="modeChip" class="mode-btn">원클릭 칩</button>
+      <button id="modeInstant" class="mode-btn">즉시 자동입력</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">로컬 보안 토큰 (최초 1회 설정)</span>
+    <input id="tokenInput" type="password" placeholder="PC 트레이 [브라우저 확장 토큰 복사] 붙여넣기" />
+    <button id="saveTokenBtn" class="btn-small" style="width:100%;">토큰 저장 및 연결</button>
+    <div id="statusMsg" class="msg"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

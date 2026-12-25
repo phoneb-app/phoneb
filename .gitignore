@@ -1,0 +1,21 @@
+# Local secrets, maintainer scripts, runtime state, and build artifacts (NEVER commit!)
+config.json
+discord_webhook.json
+release_github.ps1
+server.log
+server.log.*
+*.jks
+*.keystore
+PhoneB.exe
+dist/
+_apk_build.log
+_apk_build.done
+pc-app/app.ico
+android-app/local.properties
+android-app/.gradle/
+android-app/.kotlin/
+android-app/build/
+android-app/app/build/
+android-app/keystore/
+__pycache__/
+*.pyc

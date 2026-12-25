@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PhoneB — Windows에서 쓰는 초경량 갤럭시 브리지</title>
+  <meta name="description" content="인증번호 자동입력, 무포커스 수신 전화·알림, 양방향 20MB 사진 전송까지. 유휴 CPU 0% · RAM 25MB 초경량 Windows ↔ Android 연속성 앱." />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="site.js"></script>
+</head>
+<body>
+  <header>
+    <div class="w nav-inner">
+      <a class="brand" href="./"><img src="icon.svg" alt="" />PhoneB</a>
+      <nav>
+        <a href="#features">기능</a>
+        <a href="#download">다운로드</a>
+        <a href="guide.html">3분 설치법</a>
+        <a href="https://github.com/phoneb-app/phoneb" target="_blank" rel="noopener">GitHub</a>
+        <button id="themeToggle" class="theme-btn" aria-label="테마 전환">🌙</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="download">
+      <div class="w">
+        <div class="pill"><span class="dot"></span><span id="latestVersionBadge">최신 버전 v1.0.0 · 무료 오픈소스</span></div>
+        <h1>폰을 들지 않고,<br />Windows에서 바로 쓰는 갤럭시</h1>
+        <p class="lead">
+          인증번호(OTP) 자동입력, 게임 방해 없는 무포커스 알림·전화 제어, 양방향 고화질 사진 전송까지.<br />
+          유휴 CPU 0% · RAM 25MB 순수 네이티브 초경량 연속성 브리지입니다.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn primary" href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB-Windows.zip">
+            ⬇ Windows용 받기 (.zip)
+          </a>
+          <a class="btn" href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB.apk">
+            📱 Android 앱 받기 (.apk · 4.4MB)
+          </a>
+          <a class="btn" href="guide.html">
+            📖 3분 설치 가이드
+          </a>
+        </div>
+        <p class="sub-meta">Windows 10/11 (64-bit) · Android 10~16 (갤럭시 완벽 지원) · 자동 업데이트 지원</p>
+        <p class="sub-meta" id="latestReleaseNote" style="margin-top:4px;"></p>
+
+        <div class="stage" aria-label="PhoneB Windows 11 알림 미리보기">
+          <div class="stage-bar">
+            <span>Windows 11 보조모니터 우측 하단 · 절대 포커스를 뺏지 않는 무포커스 카드</span>
+            <span>CPU 0.0% · RAM 25 MB · VRAM 0 MB</span>
+          </div>
+          <div class="stage-grid">
+            <div class="mock-card">
+              <div class="mock-hdr" style="color:#34d399;">
+                <span class="mock-badge" style="background:#143a34;">🔐</span>
+                인증번호 · 네이버
+              </div>
+              <div class="mock-otp">482910</div>
+              <div class="mock-sub">클립보드 자동복사 · 20초 뒤 이전 클립보드 안전 복구</div>
+              <div class="mock-btns">
+                <div class="mock-btn green">자동 입력</div>
+                <div class="mock-btn">복사</div>
+                <div class="mock-btn">닫기</div>
+              </div>
+            </div>
+
+            <div class="mock-card">
+              <div class="mock-hdr" style="color:#a5b4fc;">
+                <span class="mock-badge" style="background:#262a4c;">🖼️</span>
+                폰 사진 수신 · 3.2 MB
+              </div>
+              <div style="font-size:14px;font-weight:700;margin-bottom:4px;">20261225_photo.jpg</div>
+              <div class="mock-sub">다운로드 폴더 저장 · Ctrl+V 바로 붙여넣기 가능</div>
+              <div class="mock-btns">
+                <div class="mock-btn indigo">바로 보기</div>
+                <div class="mock-btn">이미지 복사</div>
+                <div class="mock-btn">폴더</div>
+              </div>
+            </div>
+
+            <div class="mock-card">
+              <div class="mock-hdr" style="color:#fb7185;">
+                <span class="mock-badge" style="background:#421c28;">📞</span>
+                수신 전화 · 벨 울리는 중
+              </div>
+              <div style="font-size:18px;font-weight:800;margin-bottom:2px;">홍길동</div>
+              <div class="mock-sub">010-1234-5678</div>
+              <div class="mock-btns">
+                <div class="mock-btn">벨 무음</div>
+                <div class="mock-btn rose">거절</div>
+                <div class="mock-btn">문자 회신</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="w">
+        <h2>무거운 연동 앱 대신, 꼭 필요한 것만 완벽하게</h2>
+        <p class="desc">한국 사이트와 갤럭시 실사용 환경의 불편함을 하나씩 직접 해결했습니다.</p>
+
+        <div class="grid-3">
+          <div class="feat">
+            <div class="feat-icon">🔐</div>
+            <h3>한국형 OTP 정밀 파싱 & 자동입력</h3>
+            <p>SMS·카톡 알림톡·PASS·토스·은행 인증번호를 정확히 추출합니다. Android 15 알림 숨김을 우회하며 크롬/웨일 인증칸(6칸 분리 박스 포함)에 원클릭 자동입력됩니다.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">🖼️</div>
+            <h3>양방향 20MB · 다중 사진 전송</h3>
+            <p>폰에서 공유하면 PC 다운로드 폴더 저장 + 클립보드 자동 복사(Ctrl+V). PC에서 <code>Win+Shift+S</code> 캡처 후 <code>Ctrl+Alt+C</code>만 누르면 폰 갤러리로 바로 저장됩니다.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">🖥️</div>
+            <h3>게임 방해 ZERO · 보조모니터 팝업</h3>
+            <p>순정 Windows 11 둥근 카드 UI에 <code>WS_EX_NOACTIVATE</code>를 적용해 전체화면/보더리스 게임 중에도 절대 포커스를 뺏지 않습니다. 듀얼모니터 보조화면에 자동 배치됩니다.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">📞</div>
+            <h3>수신 전화 제어 & 똑똑한 알림 필터</h3>
+            <p>PC에서 바로 벨소리 무음·거절·문자 회신이 가능합니다. PC 카톡 사용자를 위해 카카오톡 일반 알림은 기본 숨김 처리하고, 알림톡 OTP만 통과시킵니다.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">🛡️</div>
+            <h3>공인 IP 비노출 · 5중 보안</h3>
+            <p>외부 서버를 거치지 않는 1:1 직접 통신. 60초 1회용 QR 페어링, 256비트 HMAC-SHA256 서명, 집 Wi-Fi 직결 및 외부 5G(Tailscale Funnel · 유니콘 VPN 공존)를 지원합니다.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">⚡</div>
+            <h3>자동 업데이트 지원</h3>
+            <p>PC는 새 버전 출시 시 트레이 팝업에서 1클릭 자동 업데이트, Android 앱도 상단 배너로 새 버전을 바로 안내해 항상 최신 기능을 유지할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><strong>0.0%</strong><span>PC 유휴 CPU 점유</span></div>
+          <div class="stat"><strong>~25 MB</strong><span>PC 상주 RAM (순수 C#)</span></div>
+          <div class="stat"><strong>0 MB</strong><span>PC GPU / VRAM 점유</span></div>
+          <div class="stat"><strong>4.4 MB</strong><span>Android APK 초경량</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="w">
+      PhoneB · 개인 오픈소스 프로젝트 · <a href="guide.html" style="text-decoration:underline;">설치 가이드</a> · <a href="https://github.com/phoneb-app/phoneb/releases" target="_blank" rel="noopener" style="text-decoration:underline;">릴리즈 노트</a>
+    </div>
+  </footer>
+</body>
+</html>
