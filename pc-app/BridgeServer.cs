@@ -227,8 +227,31 @@ namespace PhoneB
 
             lock (_bindLock)
             {
-                _loopbackListener = new TcpListener(IPAddress.Loopback, port);
-                _loopbackListener.Start();
+                SocketException lastEx = null;
+                for (int attempt = 0; attempt < 20; attempt++)
+                {
+                    TcpListener cand = null;
+                    try
+                    {
+                        cand = new TcpListener(IPAddress.Loopback, port);
+                        cand.Start();
+                        _loopbackListener = cand;
+                        lastEx = null;
+                        break;
+                    }
+                    catch (SocketException ex)
+                    {
+                        lastEx = ex;
+                        try { if (cand != null) cand.Stop(); } catch { }
+                        Thread.Sleep(250);
+                    }
+                }
+                if (_loopbackListener == null)
+                {
+                    SafeLog.Error("Failed to bind 127.0.0.1:" + port + ": " + (lastEx != null ? lastEx.Message : "unknown"));
+                    if (lastEx != null) throw lastEx;
+                    throw new InvalidOperationException("Failed to bind loopback port " + port);
+                }
                 StartAcceptLoop(_loopbackListener, "127.0.0.1:" + port);
                 SafeLog.Info("Bound loopback listener on 127.0.0.1:" + port);
             }

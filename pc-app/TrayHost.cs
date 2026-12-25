@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace PhoneB
 {
@@ -197,10 +198,11 @@ namespace PhoneB
         private ToolStripMenuItem _miBlockKakao;
         private ToolStripMenuItem _miDnd;
         private ToolStripMenuItem _miRemoteEnabled;
+        private ToolStripMenuItem _miAutoStart;
 
         private readonly Dictionary<string, long> _otpDedup = new Dictionary<string, long>();
 
-        public TrayHost(ConfigStore store, bool headless, bool enableTestApi, bool firstRun)
+        public TrayHost(ConfigStore store, bool headless, bool enableTestApi, bool firstRun, bool justUpdated)
         {
             _store = store;
             _headless = headless;
@@ -225,7 +227,27 @@ namespace PhoneB
                 _trayIcon.Visible = true;
                 RefreshMenuChecks();
 
-                if (firstRun)
+                if (justUpdated)
+                {
+                    System.Windows.Forms.Timer updDoneT = new System.Windows.Forms.Timer();
+                    updDoneT.Interval = 500;
+                    updDoneT.Tick += delegate
+                    {
+                        updDoneT.Stop();
+                        updDoneT.Dispose();
+                        _popups.ShowPopup(new PopupPayload
+                        {
+                            Kind = PopupKind.App,
+                            Subtitle = "PhoneB 업데이트 완료",
+                            Title = "v" + AppMeta.Version + " 버전으로 자동 재실행됨",
+                            Body = "최신 기능이 바로 적용되었습니다.",
+                            BypassFullscreenQuiet = true,
+                            AutoCloseMs = 5000
+                        });
+                    };
+                    updDoneT.Start();
+                }
+                else if (firstRun)
                 {
                     System.Windows.Forms.Timer welcomeT = new System.Windows.Forms.Timer();
                     welcomeT.Interval = 500;
@@ -445,28 +467,37 @@ namespace PhoneB
 
             _popups.OnUpdateApply += delegate(ReleaseInfo info)
             {
-                UpdateChecker.DownloadAndApplyUpdateAsync(info, delegate(bool ok, string msg)
-                {
-                    UiRun(delegate
+                UpdateChecker.DownloadAndApplyUpdateAsync(
+                    info,
+                    delegate
                     {
-                        if (ok)
+                        // Stop listening sockets BEFORE launching updater so port 3910 is immediately free
+                        try { _server.Dispose(); } catch { }
+                    },
+                    delegate(bool ok, string msg)
+                    {
+                        UiRun(delegate
                         {
-                            ExitThread();
-                        }
-                        else
-                        {
-                            _popups.ShowPopup(new PopupPayload
+                            if (ok)
                             {
-                                Kind = PopupKind.App,
-                                Subtitle = "PhoneB 업데이트",
-                                Title = "자동 업데이트 실패",
-                                Body = msg,
-                                BypassFullscreenQuiet = true,
-                                AutoCloseMs = 5000
-                            });
-                        }
+                                try { if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); } } catch { }
+                                ExitThread();
+                                Environment.Exit(0);
+                            }
+                            else
+                            {
+                                _popups.ShowPopup(new PopupPayload
+                                {
+                                    Kind = PopupKind.App,
+                                    Subtitle = "PhoneB 업데이트",
+                                    Title = "자동 업데이트 실패",
+                                    Body = msg,
+                                    BypassFullscreenQuiet = true,
+                                    AutoCloseMs = 5000
+                                });
+                            }
+                        });
                     });
-                });
             };
 
             _popups.OnOpenQrRequested += delegate
@@ -1211,6 +1242,12 @@ namespace PhoneB
             });
             menu.Items.Add(secMenu);
 
+            _miAutoStart = new ToolStripMenuItem("🚀 윈도우 시작 시 자동 실행", null, delegate
+            {
+                ToggleWindowsAutoStart();
+            });
+            menu.Items.Add(_miAutoStart);
+
             menu.Items.Add("⚙ 설정 파일 열기", null, delegate
             {
                 try { Process.Start("notepad.exe", _store.ConfigPath); } catch { }
@@ -1308,6 +1345,75 @@ namespace PhoneB
             _miBlockKakao.Checked = _store.Data.blocked_packages.Contains("com.kakao.talk");
             _miDnd.Checked = _store.Data.dnd_mode;
             _miRemoteEnabled.Checked = _store.Data.remote_enabled;
+            if (_miAutoStart != null) _miAutoStart.Checked = IsWindowsAutoStartEnabled();
+        }
+
+        private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+        private static bool IsWindowsAutoStartEnabled()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, false))
+                {
+                    if (key == null) return false;
+                    object val = key.GetValue("PhoneB");
+                    return val != null && !string.IsNullOrWhiteSpace(val.ToString());
+                }
+            }
+            catch { return false; }
+        }
+
+        private void ToggleWindowsAutoStart()
+        {
+            try
+            {
+                bool currentlyOn = IsWindowsAutoStartEnabled();
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunRegistryPath, true))
+                {
+                    if (key == null) return;
+                    if (currentlyOn)
+                    {
+                        key.DeleteValue("PhoneB", false);
+                        _popups.ShowPopup(new PopupPayload
+                        {
+                            Kind = PopupKind.App,
+                            Subtitle = "PhoneB",
+                            Title = "자동 실행 해제됨",
+                            Body = "윈도우 시작 시 PhoneB가 자동으로 켜지지 않습니다.",
+                            BypassFullscreenQuiet = true,
+                            AutoCloseMs = 3500
+                        });
+                    }
+                    else
+                    {
+                        string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                        key.SetValue("PhoneB", "\"" + exePath + "\" --replace");
+                        _popups.ShowPopup(new PopupPayload
+                        {
+                            Kind = PopupKind.App,
+                            Subtitle = "PhoneB",
+                            Title = "윈도우 자동 실행 등록됨",
+                            Body = "이제 PC를 켜면 PhoneB가 자동으로 실행됩니다.",
+                            BypassFullscreenQuiet = true,
+                            AutoCloseMs = 3500
+                        });
+                    }
+                }
+                RefreshMenuChecks();
+            }
+            catch (Exception ex)
+            {
+                _popups.ShowPopup(new PopupPayload
+                {
+                    Kind = PopupKind.App,
+                    Subtitle = "PhoneB",
+                    Title = "자동 실행 설정 실패",
+                    Body = ex.Message,
+                    BypassFullscreenQuiet = true,
+                    AutoCloseMs = 4000
+                });
+            }
         }
 
         private bool IsPackageBlocked(string pkg, string appName)
@@ -1434,23 +1540,32 @@ namespace PhoneB
             bool enableTestApi = false;
             string customConfig = null;
             int customPort = 0;
+            string updatedFrom = null;
 
             for (int i = 0; i < args.Length; i++)
             {
                 string a = args[i];
-                if (a == "--replace") replace = true;
+                if (a == "--finish-update") return UpdateChecker.RunFinishUpdateMode(args);
+                else if (a == "--replace") replace = true;
                 else if (a == "--headless") headless = true;
                 else if (a == "--enable-test-api") enableTestApi = true;
                 else if (a == "--config" && i + 1 < args.Length) customConfig = args[++i];
                 else if (a == "--port" && i + 1 < args.Length) int.TryParse(args[++i], out customPort);
+                else if (a == "--updated-from" && i + 1 < args.Length) updatedFrom = args[++i];
                 else if (a == "--test-otp") return RunOtpCliTest();
                 else if (a == "--test-monitor") return RunMonitorCliTest();
+            }
+
+            if (!string.IsNullOrEmpty(updatedFrom))
+            {
+                UpdateChecker.CleanupStagedUpdateFileAsync(updatedFrom);
             }
 
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
             string defaultCfgPath = Path.Combine(exeDir, "config.json");
             string configPath = string.IsNullOrEmpty(customConfig) ? defaultCfgPath : customConfig;
-            bool isFirstRun = !File.Exists(configPath) && !replace;
+            bool justUpdated = !string.IsNullOrEmpty(updatedFrom);
+            bool isFirstRun = !File.Exists(configPath) && !replace && !justUpdated;
 
             SafeLog.Init(Path.GetDirectoryName(configPath));
 
@@ -1466,7 +1581,7 @@ namespace PhoneB
                     if (replace && string.IsNullOrEmpty(customConfig))
                     {
                         KillOtherInstances();
-                        Thread.Sleep(400);
+                        Thread.Sleep(500);
                     }
                     else
                     {
@@ -1481,7 +1596,7 @@ namespace PhoneB
                 }
 
                 SafeLog.Info("PhoneB starting on port " + store.Data.port + (headless ? " (headless)" : ""));
-                using (TrayHost host = new TrayHost(store, headless, enableTestApi, isFirstRun))
+                using (TrayHost host = new TrayHost(store, headless, enableTestApi, isFirstRun, justUpdated))
                 {
                     Application.Run(host);
                 }

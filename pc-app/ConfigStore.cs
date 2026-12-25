@@ -13,7 +13,7 @@ namespace PhoneB
     internal static class AppMeta
     {
         public const string AppName = "PhoneB";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
         public const string GitHubRepo = "phoneb-app/phoneb";
         public const string WebsiteUrl = "https://phoneb-app.github.io/phoneb/";
         public const string LatestReleaseApi = "https://api.github.com/repos/phoneb-app/phoneb/releases/latest";

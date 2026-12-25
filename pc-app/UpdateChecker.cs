@@ -104,7 +104,14 @@ namespace PhoneB
             }
         }
 
-        public static void DownloadAndApplyUpdateAsync(ReleaseInfo info, Action<bool, string> onResult)
+        /// <summary>
+        /// Downloads and verifies PhoneB.new.exe, then invokes prepareForRestart (which closes listening sockets!)
+        /// BEFORE launching PhoneB.new.exe --finish-update via ShellExecute (zero socket handle inheritance, 100% Unicode-safe).
+        /// </summary>
+        public static void DownloadAndApplyUpdateAsync(
+            ReleaseInfo info,
+            Action prepareForRestart,
+            Action<bool, string> onResult)
         {
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -156,40 +163,145 @@ namespace PhoneB
 
                     File.WriteAllBytes(stagedExe, exeBytes);
 
-                    // Launch tiny self-deleting swap script (UTF-8 safe for Korean folder paths + retry loop for AV lock)
-                    string batPath = Path.Combine(Path.GetTempPath(), "phoneb_self_update.cmd");
-                    int pid = Process.GetCurrentProcess().Id;
-                    string script = string.Format(
-                        "@echo off\r\n" +
-                        "chcp 65001 >nul\r\n" +
-                        "ping 127.0.0.1 -n 2 >nul\r\n" +
-                        "set tries=0\r\n" +
-                        ":waitloop\r\n" +
-                        "tasklist /FI \"PID eq {0}\" 2>nul | find \"{0}\" >nul\r\n" +
-                        "if not errorlevel 1 (ping 127.0.0.1 -n 2 >nul & goto waitloop)\r\n" +
-                        ":moveloop\r\n" +
-                        "set /a tries+=1\r\n" +
-                        "move /Y \"{1}\" \"{2}\" >nul 2>&1\r\n" +
-                        "if errorlevel 1 (\r\n" +
-                        "  if %tries% LSS 8 (ping 127.0.0.1 -n 2 >nul & goto moveloop)\r\n" +
-                        ")\r\n" +
-                        "start \"\" \"{2}\" --replace\r\n" +
-                        "del \"%~f0\" >nul 2>&1\r\n",
-                        pid, stagedExe, currentExe);
+                    // CRITICAL: Release all TCP listeners BEFORE spawning the helper so port 3910 is never inherited!
+                    if (prepareForRestart != null)
+                    {
+                        try { prepareForRestart(); } catch { }
+                        Thread.Sleep(150);
+                    }
 
-                    File.WriteAllText(batPath, script, new UTF8Encoding(false));
-
-                    ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + batPath + "\"");
-                    psi.WindowStyle = ProcessWindowStyle.Hidden;
-                    psi.CreateNoWindow = true;
-                    psi.UseShellExecute = false;
-                    Process.Start(psi);
-
+                    LaunchFinishUpdateHelper(stagedExe, currentExe, Process.GetCurrentProcess().Id, "");
                     if (onResult != null) onResult(true, "업데이트를 적용하고 재시작합니다...");
                 }
                 catch (Exception ex)
                 {
                     if (onResult != null) onResult(false, ex.Message);
+                }
+            });
+        }
+
+        public static void LaunchFinishUpdateHelper(string stagedExe, string targetExe, int oldPid, string extraRestartArgs)
+        {
+            string args = string.Format("--finish-update {0} \"{1}\"", oldPid, targetExe);
+            if (!string.IsNullOrEmpty(extraRestartArgs))
+            {
+                args += " " + extraRestartArgs;
+            }
+            ProcessStartInfo psi = new ProcessStartInfo(stagedExe, args);
+            // UseShellExecute = true guarantees zero Win32 handle inheritance (no lingering TCP sockets!)
+            psi.UseShellExecute = true;
+            psi.WorkingDirectory = Path.GetDirectoryName(targetExe);
+            Process.Start(psi);
+        }
+
+        /// <summary>
+        /// Executed by PhoneB.new.exe --finish-update <oldPid> <targetExe> [extra args...]:
+        /// Waits for old process to exit, safely overwrites targetExe (Unicode-safe, AV-retry),
+        /// and restarts the updated PhoneB.exe cleanly.
+        /// </summary>
+        public static int RunFinishUpdateMode(string[] args)
+        {
+            try
+            {
+                int oldPid = 0;
+                string targetExe = "";
+                List<string> passthrough = new List<string>();
+
+                for (int i = 0; i < args.Length; i++)
+                {
+                    if (args[i] == "--finish-update" && i + 2 < args.Length)
+                    {
+                        int.TryParse(args[i + 1], out oldPid);
+                        targetExe = args[i + 2];
+                        i += 2;
+                    }
+                    else
+                    {
+                        passthrough.Add(args[i]);
+                    }
+                }
+
+                string selfExe = Process.GetCurrentProcess().MainModule.FileName;
+                if (string.IsNullOrEmpty(targetExe)) return 1;
+
+                // 1. Wait cleanly for previous PhoneB process to exit (force-kill only if stuck after 4s)
+                if (oldPid > 0 && oldPid != Process.GetCurrentProcess().Id)
+                {
+                    try
+                    {
+                        using (Process oldProc = Process.GetProcessById(oldPid))
+                        {
+                            if (!oldProc.WaitForExit(4000))
+                            {
+                                try { oldProc.Kill(); } catch { }
+                                try { oldProc.WaitForExit(3000); } catch { }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                // 2. Overwrite targetExe with retry loop (handles brief Windows Defender / OS file locks)
+                bool copied = false;
+                for (int attempt = 0; attempt < 20; attempt++)
+                {
+                    try
+                    {
+                        File.Copy(selfExe, targetExe, true);
+                        copied = true;
+                        break;
+                    }
+                    catch
+                    {
+                        Thread.Sleep(250);
+                    }
+                }
+
+                if (!copied)
+                {
+                    // Fallback: launch self anyway so user is never left without PhoneB running
+                    targetExe = selfExe;
+                }
+
+                // 3. Relaunch updated PhoneB.exe detached via ShellExecute
+                StringBuilder sb = new StringBuilder();
+                sb.Append("--replace --updated-from \"").Append(selfExe).Append("\"");
+                for (int i = 0; i < passthrough.Count; i++)
+                {
+                    string a = passthrough[i];
+                    if (a.IndexOf(' ') >= 0) sb.Append(" \"").Append(a).Append("\"");
+                    else sb.Append(" ").Append(a);
+                }
+
+                ProcessStartInfo psi = new ProcessStartInfo(targetExe, sb.ToString());
+                psi.UseShellExecute = true;
+                psi.WorkingDirectory = Path.GetDirectoryName(targetExe);
+                Process.Start(psi);
+                return 0;
+            }
+            catch
+            {
+                return 1;
+            }
+        }
+
+        public static void CleanupStagedUpdateFileAsync(string stagedPath)
+        {
+            if (string.IsNullOrEmpty(stagedPath)) return;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                for (int i = 0; i < 15; i++)
+                {
+                    try
+                    {
+                        if (!File.Exists(stagedPath)) return;
+                        File.Delete(stagedPath);
+                        return;
+                    }
+                    catch
+                    {
+                        Thread.Sleep(300);
+                    }
                 }
             });
         }
