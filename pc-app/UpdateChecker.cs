@@ -156,21 +156,28 @@ namespace PhoneB
 
                     File.WriteAllBytes(stagedExe, exeBytes);
 
-                    // Launch tiny self-deleting swap script that replaces PhoneB.exe after exit and restarts cleanly
+                    // Launch tiny self-deleting swap script (UTF-8 safe for Korean folder paths + retry loop for AV lock)
                     string batPath = Path.Combine(Path.GetTempPath(), "phoneb_self_update.cmd");
                     int pid = Process.GetCurrentProcess().Id;
                     string script = string.Format(
                         "@echo off\r\n" +
+                        "chcp 65001 >nul\r\n" +
                         "ping 127.0.0.1 -n 2 >nul\r\n" +
+                        "set tries=0\r\n" +
                         ":waitloop\r\n" +
                         "tasklist /FI \"PID eq {0}\" 2>nul | find \"{0}\" >nul\r\n" +
                         "if not errorlevel 1 (ping 127.0.0.1 -n 2 >nul & goto waitloop)\r\n" +
-                        "move /Y \"{1}\" \"{2}\" >nul\r\n" +
+                        ":moveloop\r\n" +
+                        "set /a tries+=1\r\n" +
+                        "move /Y \"{1}\" \"{2}\" >nul 2>&1\r\n" +
+                        "if errorlevel 1 (\r\n" +
+                        "  if %tries% LSS 8 (ping 127.0.0.1 -n 2 >nul & goto moveloop)\r\n" +
+                        ")\r\n" +
                         "start \"\" \"{2}\" --replace\r\n" +
                         "del \"%~f0\" >nul 2>&1\r\n",
                         pid, stagedExe, currentExe);
 
-                    File.WriteAllText(batPath, script, Encoding.Default);
+                    File.WriteAllText(batPath, script, new UTF8Encoding(false));
 
                     ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c \"" + batPath + "\"");
                     psi.WindowStyle = ProcessWindowStyle.Hidden;

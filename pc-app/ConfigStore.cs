@@ -13,7 +13,7 @@ namespace PhoneB
     internal static class AppMeta
     {
         public const string AppName = "PhoneB";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string GitHubRepo = "phoneb-app/phoneb";
         public const string WebsiteUrl = "https://phoneb-app.github.io/phoneb/";
         public const string LatestReleaseApi = "https://api.github.com/repos/phoneb-app/phoneb/releases/latest";
@@ -31,6 +31,9 @@ namespace PhoneB
         public bool lan_bind_enabled = true; // Bind private RFC1918 Wi-Fi/LAN IP (NEVER public IP / 0.0.0.0)
         public bool remote_enabled = true;
         public string monitor_policy = "secondary"; // secondary | primary | smart
+        public string popup_position = "bottom_right"; // bottom_right | top_right | top_left | bottom_left
+        public string ui_theme = "fluent_dark"; // fluent_dark | fluent_light | midnight_oled | nord_slate | rose_mocha | warm_ivory
+        public bool fullscreen_quiet_mode = true; // Suppress general App/SMS popups when target monitor runs a fullscreen game/video (OTP/Call still shown)
         public bool otp_auto_copy = true;
         public int otp_restore_sec = 20;
         public string otp_auto_type_mode = "popup_and_ext"; // popup_and_ext | countdown_3s
@@ -258,6 +261,8 @@ namespace PhoneB
                     dirty = true;
                 }
                 if (string.IsNullOrEmpty(cfg.monitor_policy)) { cfg.monitor_policy = "secondary"; dirty = true; }
+                if (string.IsNullOrEmpty(cfg.popup_position)) { cfg.popup_position = "bottom_right"; dirty = true; }
+                if (string.IsNullOrEmpty(cfg.ui_theme)) { cfg.ui_theme = "fluent_dark"; dirty = true; }
                 if (string.IsNullOrEmpty(cfg.otp_auto_type_mode)) { cfg.otp_auto_type_mode = "popup_and_ext"; dirty = true; }
                 if (cfg.otp_restore_sec < 1 || cfg.otp_restore_sec > 300) { cfg.otp_restore_sec = 20; dirty = true; }
                 if (string.IsNullOrEmpty(cfg.reject_sms_text)) { cfg.reject_sms_text = "잠시 후 연락드릴게요"; dirty = true; }

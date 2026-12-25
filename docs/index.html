@@ -26,7 +26,7 @@
   <main>
     <section class="hero" id="download">
       <div class="w">
-        <div class="pill"><span class="dot"></span><span id="latestVersionBadge">최신 버전 v1.0.0 · 무료 오픈소스</span></div>
+        <div class="pill"><span class="dot"></span><span id="latestVersionBadge">최신 버전 v1.1.0 · 무료 오픈소스</span></div>
         <h1>폰을 들지 않고,<br />Windows에서 바로 쓰는 갤럭시</h1>
         <p class="lead">
           인증번호(OTP) 자동입력, 게임 방해 없는 무포커스 알림·전화 제어, 양방향 고화질 사진 전송까지.<br />
@@ -47,15 +47,23 @@
         <p class="sub-meta">Windows 10/11 (64-bit) · Android 10~16 (갤럭시 완벽 지원) · 자동 업데이트 지원</p>
         <p class="sub-meta" id="latestReleaseNote" style="margin-top:4px;"></p>
 
-        <div class="stage" aria-label="PhoneB Windows 11 알림 미리보기">
+        <div class="stage" id="previewStage" data-card-theme="fluent_dark" aria-label="PhoneB Windows 11 알림 미리보기">
           <div class="stage-bar">
-            <span>Windows 11 보조모니터 우측 하단 · 절대 포커스를 뺏지 않는 무포커스 카드</span>
+            <span>Windows 11 무포커스 알림 카드 · 싱글/듀얼 모니터 자동 대응 · 6종 UI 테마</span>
             <span>CPU 0.0% · RAM 25 MB · VRAM 0 MB</span>
+          </div>
+          <div class="theme-pills" role="tablist" aria-label="PC 팝업 테마 미리보기">
+            <button type="button" class="tpill active" data-ct="fluent_dark">🌑 Win11 다크</button>
+            <button type="button" class="tpill" data-ct="fluent_light">☀️ Win11 라이트</button>
+            <button type="button" class="tpill" data-ct="midnight_oled">🖤 OLED 블랙</button>
+            <button type="button" class="tpill" data-ct="nord_slate">❄️ 노르드</button>
+            <button type="button" class="tpill" data-ct="rose_mocha">🌸 로즈 모카</button>
+            <button type="button" class="tpill" data-ct="warm_ivory">☕ 웜 아이보리</button>
           </div>
           <div class="stage-grid">
             <div class="mock-card">
-              <div class="mock-hdr" style="color:#34d399;">
-                <span class="mock-badge" style="background:#143a34;">🔐</span>
+              <div class="mock-hdr hdr-otp">
+                <span class="mock-badge badge-otp">🔐</span>
                 인증번호 · 네이버
               </div>
               <div class="mock-otp">482910</div>
@@ -68,11 +76,11 @@
             </div>
 
             <div class="mock-card">
-              <div class="mock-hdr" style="color:#a5b4fc;">
-                <span class="mock-badge" style="background:#262a4c;">🖼️</span>
+              <div class="mock-hdr hdr-file">
+                <span class="mock-badge badge-file">🖼️</span>
                 폰 사진 수신 · 3.2 MB
               </div>
-              <div style="font-size:14px;font-weight:700;margin-bottom:4px;">20261225_photo.jpg</div>
+              <div class="mock-title">20261225_photo.jpg</div>
               <div class="mock-sub">다운로드 폴더 저장 · Ctrl+V 바로 붙여넣기 가능</div>
               <div class="mock-btns">
                 <div class="mock-btn indigo">바로 보기</div>
@@ -82,11 +90,11 @@
             </div>
 
             <div class="mock-card">
-              <div class="mock-hdr" style="color:#fb7185;">
-                <span class="mock-badge" style="background:#421c28;">📞</span>
+              <div class="mock-hdr hdr-call">
+                <span class="mock-badge badge-call">📞</span>
                 수신 전화 · 벨 울리는 중
               </div>
-              <div style="font-size:18px;font-weight:800;margin-bottom:2px;">홍길동</div>
+              <div class="mock-call">홍길동</div>
               <div class="mock-sub">010-1234-5678</div>
               <div class="mock-btns">
                 <div class="mock-btn">벨 무음</div>
@@ -117,8 +125,8 @@
           </div>
           <div class="feat">
             <div class="feat-icon">🖥️</div>
-            <h3>게임 방해 ZERO · 보조모니터 팝업</h3>
-            <p>순정 Windows 11 둥근 카드 UI에 <code>WS_EX_NOACTIVATE</code>를 적용해 전체화면/보더리스 게임 중에도 절대 포커스를 뺏지 않습니다. 듀얼모니터 보조화면에 자동 배치됩니다.</p>
+            <h3>싱글·듀얼 모니터 완벽 대응 & 6종 UI 테마</h3>
+            <p><code>WS_EX_NOACTIVATE</code>로 게임 포커스를 절대 뺏지 않습니다. 모니터 1대에서도 전체화면 게임·영상 중 일반 알림 자동 억제, 4개 모서리 위치 선택, 노트북 HiDPI(125~200%) 자동 스케일링과 6종 네이티브 테마를 지원합니다.</p>
           </div>
           <div class="feat">
             <div class="feat-icon">📞</div>

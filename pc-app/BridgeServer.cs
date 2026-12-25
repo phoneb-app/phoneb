@@ -495,6 +495,8 @@ namespace PhoneB
 
         public Dictionary<string, object> IssuePairingSession()
         {
+            // Ensure freshly joined Wi-Fi / Tailscale interface is bound right before generating QR
+            BindOrRebindAdapters();
             string code = CryptoUtil.RandomHex(32);
             long exp = CryptoUtil.UnixTimeSeconds() + 60;
             lock (_pairLock)
@@ -889,6 +891,9 @@ namespace PhoneB
             res["ext_clients"] = extCount;
             res["remote_enabled"] = _store.Data.remote_enabled;
             res["monitor_policy"] = _store.Data.monitor_policy;
+            res["popup_position"] = _store.Data.popup_position;
+            res["ui_theme"] = _store.Data.ui_theme;
+            res["fullscreen_quiet_mode"] = _store.Data.fullscreen_quiet_mode;
             WriteJsonResponse(stream, 200, "OK", ConfigStore.CreateSerializer().Serialize(res), null);
         }
 

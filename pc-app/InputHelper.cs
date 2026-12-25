@@ -57,6 +57,46 @@ namespace PhoneB
             public ushort wParamH;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT
+        {
+            public int X;
+            public int Y;
+        }
+
+        private const int GWL_STYLE = -16;
+        private const int WS_CAPTION = 0x00C00000;
+        private const uint MONITOR_DEFAULTTONEAREST = 2;
+        private const int MDT_EFFECTIVE_DPI = 0;
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("shell32.dll")]
+        private static extern int SHQueryUserNotificationState(out int pquns);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
         [DllImport("user32.dll", SetLastError = true)]
         private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
@@ -109,6 +149,63 @@ namespace PhoneB
             {
                 try { SetProcessDPIAware(); } catch { }
             }
+        }
+
+        public static float GetDpiScaleAtPoint(int x, int y)
+        {
+            try
+            {
+                POINT pt = new POINT { X = x, Y = y };
+                IntPtr hMon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+                if (hMon != IntPtr.Zero)
+                {
+                    uint dx, dy;
+                    if (GetDpiForMonitor(hMon, MDT_EFFECTIVE_DPI, out dx, out dy) == 0 && dx >= 96 && dx <= 384)
+                    {
+                        return dx / 96.0f;
+                    }
+                }
+            }
+            catch { }
+            return 1.0f;
+        }
+
+        public static string GetWindowClassName(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return "";
+            try
+            {
+                System.Text.StringBuilder sb = new System.Text.StringBuilder(128);
+                int len = GetClassName(hwnd, sb, sb.Capacity);
+                return len > 0 ? sb.ToString() : "";
+            }
+            catch { return ""; }
+        }
+
+        public static bool HasWindowCaption(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero) return true;
+            try
+            {
+                int style = GetWindowLong(hwnd, GWL_STYLE);
+                return (style & WS_CAPTION) == WS_CAPTION;
+            }
+            catch { return true; }
+        }
+
+        public static bool IsShellFullscreenBusy()
+        {
+            try
+            {
+                int state;
+                if (SHQueryUserNotificationState(out state) == 0)
+                {
+                    // 2 = QUNS_BUSY, 3 = QUNS_RUNNING_D3D_FULL_SCREEN, 4 = QUNS_PRESENTATION_MODE
+                    return state == 2 || state == 3 || state == 4;
+                }
+            }
+            catch { }
+            return false;
         }
 
         public static string GetForegroundProcessName()

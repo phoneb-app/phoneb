@@ -164,6 +164,7 @@ class BridgeConnectionService : Service() {
     @Volatile
     private var webSocket: WebSocket? = null
     private var reconnectDelayMs = 2000L
+    private var reconnectAttempt = 0
     private var lastBatteryPct = -1
     private var lastCharging = false
     private var activeRingtone: Ringtone? = null
@@ -260,7 +261,19 @@ class BridgeConnectionService : Service() {
             return
         }
 
-        val baseUrl = prefs.baseUrl
+        val primaryUrl = prefs.baseUrl
+        val fallbackUrl = prefs.directUrl
+        val baseUrl = if (
+            reconnectAttempt % 2 == 1 &&
+            fallbackUrl.isNotBlank() &&
+            fallbackUrl != primaryUrl &&
+            ProtocolModels.isSafeBridgeUrl(fallbackUrl)
+        ) {
+            fallbackUrl
+        } else {
+            primaryUrl
+        }
+        reconnectAttempt++
         if (!ProtocolModels.isSafeBridgeUrl(baseUrl)) {
             BridgeBus.updateState(false, "안전하지 않은 서버 주소")
             return
@@ -285,11 +298,17 @@ class BridgeConnectionService : Service() {
             override fun onOpen(ws: WebSocket, response: Response) {
                 if (webSocket !== ws) return
                 reconnectDelayMs = 2000L
+                reconnectAttempt = 0
                 BridgeBus.updateState(true, "🟢 ${prefs.pcName} 연결됨")
                 updateNotification("🟢 ${prefs.pcName} 연결됨")
 
                 val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-                ws.send(ProtocolModels.buildHelloJson(deviceName, "1.0.0", lastBatteryPct, lastCharging))
+                val appVer = try {
+                    packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+                } catch (_: Exception) {
+                    "1.0.0"
+                }
+                ws.send(ProtocolModels.buildHelloJson(deviceName, appVer, lastBatteryPct, lastCharging))
                 mainHandler.removeCallbacks(appPingRunnable)
                 mainHandler.postDelayed(appPingRunnable, 60_000L)
             }

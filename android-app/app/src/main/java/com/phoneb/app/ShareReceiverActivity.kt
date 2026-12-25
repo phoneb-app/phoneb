@@ -101,8 +101,8 @@ class ShareReceiverActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 val msg = when {
                     okCount == 0 -> "이미지 전송 실패 (최대 20MB / PC 연결 확인)"
-                    uris.size == 1 -> "🖼️ 사진을 PC(PC 다운로드 폴더)로 전송했습니다!"
-                    else -> "🖼️ 사진 ${okCount}/${uris.size}장을 PC(PC 다운로드 폴더)로 전송했습니다!"
+                    uris.size == 1 -> "🖼️ 사진을 PC 다운로드 폴더로 전송했습니다!"
+                    else -> "🖼️ 사진 ${okCount}/${uris.size}장을 PC 다운로드 폴더로 전송했습니다!"
                 }
                 Toast.makeText(this@ShareReceiverActivity, msg, Toast.LENGTH_SHORT).show()
                 finish()

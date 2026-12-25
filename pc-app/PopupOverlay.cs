@@ -15,6 +15,403 @@ namespace PhoneB
         public Rectangle WorkingArea;
     }
 
+    internal sealed class PopupTheme
+    {
+        public string Id;
+        public string DisplayName;
+        public bool IsLight;
+
+        public Color SurfaceBg;
+        public Color SurfaceBorder;
+        public Color TopHighlight;
+        public Color SecondaryBtn;
+        public Color SecondaryHover;
+        public Color SecondaryBorder;
+        public Color CloseHover;
+        public Color TextPrimary;
+        public Color TextSecondary;
+        public Color TextMuted;
+        public Color ProgressTrack;
+        public Color ThumbBg;
+
+        public Color OtpAccent;
+        public Color OtpSoftBg;
+        public Color OtpBtnBg;
+        public Color OtpBtnHover;
+        public Color OtpBtnFg;
+
+        public Color CallAccent;
+        public Color CallSoftBg;
+        public Color CallRejectBg;
+        public Color CallRejectHover;
+        public Color CallRejectFg;
+        public Color CallSmsFg;
+
+        public Color SmsAccent;
+        public Color SmsSoftBg;
+
+        public Color FileAccent;
+        public Color FileSoftBg;
+        public Color FileBtnBg;
+        public Color FileBtnHover;
+        public Color FileBtnFg;
+        public Color FileCopyFg;
+
+        public Color UpdateAccent;
+        public Color UpdateSoftBg;
+        public Color UpdateBtnBg;
+        public Color UpdateBtnHover;
+        public Color UpdateBtnFg;
+
+        public Color AppAccent;
+        public Color AppSoftBg;
+
+        public static readonly string[] ThemeOrder = new string[]
+        {
+            "fluent_dark",
+            "fluent_light",
+            "midnight_oled",
+            "nord_slate",
+            "rose_mocha",
+            "warm_ivory"
+        };
+
+        public static PopupTheme Resolve(string id)
+        {
+            string key = (id ?? "fluent_dark").Trim().ToLowerInvariant();
+            if (key == "fluent_light") return CreateFluentLight();
+            if (key == "midnight_oled") return CreateMidnightOled();
+            if (key == "nord_slate") return CreateNordSlate();
+            if (key == "rose_mocha") return CreateRoseMocha();
+            if (key == "warm_ivory") return CreateWarmIvory();
+            return CreateFluentDark();
+        }
+
+        private static PopupTheme CreateFluentDark()
+        {
+            return new PopupTheme
+            {
+                Id = "fluent_dark",
+                DisplayName = "Windows 11 다크 (기본)",
+                IsLight = false,
+                SurfaceBg = Color.FromArgb(32, 36, 44),
+                SurfaceBorder = Color.FromArgb(56, 63, 78),
+                TopHighlight = Color.FromArgb(24, 255, 255, 255),
+                SecondaryBtn = Color.FromArgb(46, 52, 64),
+                SecondaryHover = Color.FromArgb(60, 68, 84),
+                SecondaryBorder = Color.FromArgb(70, 79, 96),
+                CloseHover = Color.FromArgb(52, 58, 72),
+                TextPrimary = Color.FromArgb(244, 246, 250),
+                TextSecondary = Color.FromArgb(164, 174, 190),
+                TextMuted = Color.FromArgb(128, 140, 158),
+                ProgressTrack = Color.FromArgb(42, 47, 58),
+                ThumbBg = Color.FromArgb(20, 24, 30),
+
+                OtpAccent = Color.FromArgb(16, 185, 129),
+                OtpSoftBg = Color.FromArgb(20, 58, 52),
+                OtpBtnBg = Color.FromArgb(16, 185, 129),
+                OtpBtnHover = Color.FromArgb(5, 150, 105),
+                OtpBtnFg = Color.FromArgb(9, 20, 18),
+
+                CallAccent = Color.FromArgb(244, 63, 94),
+                CallSoftBg = Color.FromArgb(66, 28, 40),
+                CallRejectBg = Color.FromArgb(225, 29, 72),
+                CallRejectHover = Color.FromArgb(190, 18, 60),
+                CallRejectFg = Color.White,
+                CallSmsFg = Color.FromArgb(125, 211, 252),
+
+                SmsAccent = Color.FromArgb(56, 189, 248),
+                SmsSoftBg = Color.FromArgb(22, 52, 72),
+
+                FileAccent = Color.FromArgb(129, 140, 248),
+                FileSoftBg = Color.FromArgb(38, 42, 76),
+                FileBtnBg = Color.FromArgb(99, 102, 241),
+                FileBtnHover = Color.FromArgb(79, 70, 229),
+                FileBtnFg = Color.White,
+                FileCopyFg = Color.FromArgb(110, 231, 183),
+
+                UpdateAccent = Color.FromArgb(56, 189, 248),
+                UpdateSoftBg = Color.FromArgb(22, 52, 72),
+                UpdateBtnBg = Color.FromArgb(14, 165, 233),
+                UpdateBtnHover = Color.FromArgb(2, 132, 199),
+                UpdateBtnFg = Color.White,
+
+                AppAccent = Color.FromArgb(148, 163, 184),
+                AppSoftBg = Color.FromArgb(44, 50, 62)
+            };
+        }
+
+        private static PopupTheme CreateFluentLight()
+        {
+            return new PopupTheme
+            {
+                Id = "fluent_light",
+                DisplayName = "Windows 11 라이트",
+                IsLight = true,
+                SurfaceBg = Color.FromArgb(250, 251, 253),
+                SurfaceBorder = Color.FromArgb(212, 220, 232),
+                TopHighlight = Color.FromArgb(180, 255, 255, 255),
+                SecondaryBtn = Color.FromArgb(238, 242, 248),
+                SecondaryHover = Color.FromArgb(224, 231, 241),
+                SecondaryBorder = Color.FromArgb(203, 213, 225),
+                CloseHover = Color.FromArgb(230, 235, 243),
+                TextPrimary = Color.FromArgb(15, 23, 42),
+                TextSecondary = Color.FromArgb(71, 85, 105),
+                TextMuted = Color.FromArgb(100, 116, 139),
+                ProgressTrack = Color.FromArgb(226, 232, 240),
+                ThumbBg = Color.FromArgb(236, 240, 246),
+
+                OtpAccent = Color.FromArgb(5, 150, 105),
+                OtpSoftBg = Color.FromArgb(222, 247, 236),
+                OtpBtnBg = Color.FromArgb(5, 150, 105),
+                OtpBtnHover = Color.FromArgb(4, 120, 87),
+                OtpBtnFg = Color.White,
+
+                CallAccent = Color.FromArgb(225, 29, 72),
+                CallSoftBg = Color.FromArgb(254, 226, 234),
+                CallRejectBg = Color.FromArgb(225, 29, 72),
+                CallRejectHover = Color.FromArgb(190, 18, 60),
+                CallRejectFg = Color.White,
+                CallSmsFg = Color.FromArgb(2, 132, 199),
+
+                SmsAccent = Color.FromArgb(2, 132, 199),
+                SmsSoftBg = Color.FromArgb(224, 242, 254),
+
+                FileAccent = Color.FromArgb(79, 70, 229),
+                FileSoftBg = Color.FromArgb(232, 234, 254),
+                FileBtnBg = Color.FromArgb(79, 70, 229),
+                FileBtnHover = Color.FromArgb(67, 56, 202),
+                FileBtnFg = Color.White,
+                FileCopyFg = Color.FromArgb(5, 150, 105),
+
+                UpdateAccent = Color.FromArgb(2, 132, 199),
+                UpdateSoftBg = Color.FromArgb(224, 242, 254),
+                UpdateBtnBg = Color.FromArgb(2, 132, 199),
+                UpdateBtnHover = Color.FromArgb(3, 105, 161),
+                UpdateBtnFg = Color.White,
+
+                AppAccent = Color.FromArgb(71, 85, 105),
+                AppSoftBg = Color.FromArgb(232, 238, 246)
+            };
+        }
+
+        private static PopupTheme CreateMidnightOled()
+        {
+            return new PopupTheme
+            {
+                Id = "midnight_oled",
+                DisplayName = "미드나잇 OLED 블랙",
+                IsLight = false,
+                SurfaceBg = Color.FromArgb(11, 13, 18),
+                SurfaceBorder = Color.FromArgb(38, 44, 58),
+                TopHighlight = Color.FromArgb(28, 255, 255, 255),
+                SecondaryBtn = Color.FromArgb(23, 27, 37),
+                SecondaryHover = Color.FromArgb(34, 40, 54),
+                SecondaryBorder = Color.FromArgb(48, 56, 74),
+                CloseHover = Color.FromArgb(32, 37, 49),
+                TextPrimary = Color.FromArgb(248, 250, 252),
+                TextSecondary = Color.FromArgb(156, 168, 186),
+                TextMuted = Color.FromArgb(116, 128, 148),
+                ProgressTrack = Color.FromArgb(24, 28, 38),
+                ThumbBg = Color.FromArgb(6, 8, 12),
+
+                OtpAccent = Color.FromArgb(52, 211, 153),
+                OtpSoftBg = Color.FromArgb(12, 46, 38),
+                OtpBtnBg = Color.FromArgb(16, 185, 129),
+                OtpBtnHover = Color.FromArgb(5, 150, 105),
+                OtpBtnFg = Color.FromArgb(6, 18, 14),
+
+                CallAccent = Color.FromArgb(251, 113, 133),
+                CallSoftBg = Color.FromArgb(56, 18, 30),
+                CallRejectBg = Color.FromArgb(225, 29, 72),
+                CallRejectHover = Color.FromArgb(190, 18, 60),
+                CallRejectFg = Color.White,
+                CallSmsFg = Color.FromArgb(125, 211, 252),
+
+                SmsAccent = Color.FromArgb(56, 189, 248),
+                SmsSoftBg = Color.FromArgb(14, 42, 62),
+
+                FileAccent = Color.FromArgb(165, 180, 252),
+                FileSoftBg = Color.FromArgb(30, 32, 68),
+                FileBtnBg = Color.FromArgb(99, 102, 241),
+                FileBtnHover = Color.FromArgb(79, 70, 229),
+                FileBtnFg = Color.White,
+                FileCopyFg = Color.FromArgb(110, 231, 183),
+
+                UpdateAccent = Color.FromArgb(56, 189, 248),
+                UpdateSoftBg = Color.FromArgb(14, 42, 62),
+                UpdateBtnBg = Color.FromArgb(14, 165, 233),
+                UpdateBtnHover = Color.FromArgb(2, 132, 199),
+                UpdateBtnFg = Color.White,
+
+                AppAccent = Color.FromArgb(148, 163, 184),
+                AppSoftBg = Color.FromArgb(26, 31, 42)
+            };
+        }
+
+        private static PopupTheme CreateNordSlate()
+        {
+            return new PopupTheme
+            {
+                Id = "nord_slate",
+                DisplayName = "노르드 슬레이트",
+                IsLight = false,
+                SurfaceBg = Color.FromArgb(46, 52, 64),
+                SurfaceBorder = Color.FromArgb(76, 86, 106),
+                TopHighlight = Color.FromArgb(26, 236, 239, 244),
+                SecondaryBtn = Color.FromArgb(59, 66, 82),
+                SecondaryHover = Color.FromArgb(67, 76, 94),
+                SecondaryBorder = Color.FromArgb(84, 95, 118),
+                CloseHover = Color.FromArgb(67, 76, 94),
+                TextPrimary = Color.FromArgb(236, 239, 244),
+                TextSecondary = Color.FromArgb(204, 212, 224),
+                TextMuted = Color.FromArgb(158, 170, 190),
+                ProgressTrack = Color.FromArgb(59, 66, 82),
+                ThumbBg = Color.FromArgb(36, 41, 51),
+
+                OtpAccent = Color.FromArgb(163, 190, 140),
+                OtpSoftBg = Color.FromArgb(56, 68, 62),
+                OtpBtnBg = Color.FromArgb(163, 190, 140),
+                OtpBtnHover = Color.FromArgb(142, 172, 118),
+                OtpBtnFg = Color.FromArgb(32, 38, 44),
+
+                CallAccent = Color.FromArgb(191, 97, 106),
+                CallSoftBg = Color.FromArgb(74, 52, 60),
+                CallRejectBg = Color.FromArgb(191, 97, 106),
+                CallRejectHover = Color.FromArgb(168, 78, 88),
+                CallRejectFg = Color.White,
+                CallSmsFg = Color.FromArgb(136, 192, 208),
+
+                SmsAccent = Color.FromArgb(136, 192, 208),
+                SmsSoftBg = Color.FromArgb(50, 68, 82),
+
+                FileAccent = Color.FromArgb(180, 142, 173),
+                FileSoftBg = Color.FromArgb(66, 58, 76),
+                FileBtnBg = Color.FromArgb(129, 161, 193),
+                FileBtnHover = Color.FromArgb(108, 142, 176),
+                FileBtnFg = Color.FromArgb(32, 38, 46),
+                FileCopyFg = Color.FromArgb(163, 190, 140),
+
+                UpdateAccent = Color.FromArgb(136, 192, 208),
+                UpdateSoftBg = Color.FromArgb(50, 68, 82),
+                UpdateBtnBg = Color.FromArgb(136, 192, 208),
+                UpdateBtnHover = Color.FromArgb(114, 172, 190),
+                UpdateBtnFg = Color.FromArgb(32, 38, 46),
+
+                AppAccent = Color.FromArgb(184, 196, 214),
+                AppSoftBg = Color.FromArgb(59, 66, 82)
+            };
+        }
+
+        private static PopupTheme CreateRoseMocha()
+        {
+            return new PopupTheme
+            {
+                Id = "rose_mocha",
+                DisplayName = "로즈 모카 (감성 파스텔)",
+                IsLight = false,
+                SurfaceBg = Color.FromArgb(30, 30, 46),
+                SurfaceBorder = Color.FromArgb(69, 71, 90),
+                TopHighlight = Color.FromArgb(24, 245, 224, 220),
+                SecondaryBtn = Color.FromArgb(49, 50, 68),
+                SecondaryHover = Color.FromArgb(62, 64, 86),
+                SecondaryBorder = Color.FromArgb(82, 85, 110),
+                CloseHover = Color.FromArgb(58, 60, 80),
+                TextPrimary = Color.FromArgb(205, 214, 244),
+                TextSecondary = Color.FromArgb(166, 173, 200),
+                TextMuted = Color.FromArgb(136, 142, 168),
+                ProgressTrack = Color.FromArgb(49, 50, 68),
+                ThumbBg = Color.FromArgb(20, 20, 32),
+
+                OtpAccent = Color.FromArgb(166, 227, 161),
+                OtpSoftBg = Color.FromArgb(40, 58, 52),
+                OtpBtnBg = Color.FromArgb(166, 227, 161),
+                OtpBtnHover = Color.FromArgb(142, 208, 138),
+                OtpBtnFg = Color.FromArgb(24, 24, 37),
+
+                CallAccent = Color.FromArgb(243, 139, 168),
+                CallSoftBg = Color.FromArgb(66, 38, 54),
+                CallRejectBg = Color.FromArgb(243, 139, 168),
+                CallRejectHover = Color.FromArgb(224, 114, 146),
+                CallRejectFg = Color.FromArgb(24, 24, 37),
+                CallSmsFg = Color.FromArgb(137, 180, 250),
+
+                SmsAccent = Color.FromArgb(137, 180, 250),
+                SmsSoftBg = Color.FromArgb(38, 48, 76),
+
+                FileAccent = Color.FromArgb(203, 166, 247),
+                FileSoftBg = Color.FromArgb(54, 42, 76),
+                FileBtnBg = Color.FromArgb(203, 166, 247),
+                FileBtnHover = Color.FromArgb(182, 142, 232),
+                FileBtnFg = Color.FromArgb(24, 24, 37),
+                FileCopyFg = Color.FromArgb(166, 227, 161),
+
+                UpdateAccent = Color.FromArgb(137, 220, 235),
+                UpdateSoftBg = Color.FromArgb(36, 54, 68),
+                UpdateBtnBg = Color.FromArgb(137, 180, 250),
+                UpdateBtnHover = Color.FromArgb(116, 162, 236),
+                UpdateBtnFg = Color.FromArgb(24, 24, 37),
+
+                AppAccent = Color.FromArgb(186, 194, 222),
+                AppSoftBg = Color.FromArgb(49, 50, 68)
+            };
+        }
+
+        private static PopupTheme CreateWarmIvory()
+        {
+            return new PopupTheme
+            {
+                Id = "warm_ivory",
+                DisplayName = "웜 아이보리 (눈 편한 라이트)",
+                IsLight = true,
+                SurfaceBg = Color.FromArgb(251, 248, 243),
+                SurfaceBorder = Color.FromArgb(226, 217, 204),
+                TopHighlight = Color.FromArgb(200, 255, 255, 255),
+                SecondaryBtn = Color.FromArgb(242, 236, 226),
+                SecondaryHover = Color.FromArgb(232, 223, 210),
+                SecondaryBorder = Color.FromArgb(214, 203, 188),
+                CloseHover = Color.FromArgb(235, 227, 215),
+                TextPrimary = Color.FromArgb(44, 36, 30),
+                TextSecondary = Color.FromArgb(102, 89, 78),
+                TextMuted = Color.FromArgb(138, 124, 111),
+                ProgressTrack = Color.FromArgb(234, 226, 214),
+                ThumbBg = Color.FromArgb(238, 232, 222),
+
+                OtpAccent = Color.FromArgb(15, 138, 95),
+                OtpSoftBg = Color.FromArgb(224, 244, 234),
+                OtpBtnBg = Color.FromArgb(15, 138, 95),
+                OtpBtnHover = Color.FromArgb(10, 114, 77),
+                OtpBtnFg = Color.White,
+
+                CallAccent = Color.FromArgb(205, 58, 72),
+                CallSoftBg = Color.FromArgb(250, 228, 228),
+                CallRejectBg = Color.FromArgb(205, 58, 72),
+                CallRejectHover = Color.FromArgb(178, 42, 56),
+                CallRejectFg = Color.White,
+                CallSmsFg = Color.FromArgb(28, 116, 178),
+
+                SmsAccent = Color.FromArgb(28, 116, 178),
+                SmsSoftBg = Color.FromArgb(224, 239, 249),
+
+                FileAccent = Color.FromArgb(106, 82, 196),
+                FileSoftBg = Color.FromArgb(236, 232, 250),
+                FileBtnBg = Color.FromArgb(106, 82, 196),
+                FileBtnHover = Color.FromArgb(88, 66, 172),
+                FileBtnFg = Color.White,
+                FileCopyFg = Color.FromArgb(15, 138, 95),
+
+                UpdateAccent = Color.FromArgb(180, 108, 36),
+                UpdateSoftBg = Color.FromArgb(248, 236, 218),
+                UpdateBtnBg = Color.FromArgb(180, 108, 36),
+                UpdateBtnHover = Color.FromArgb(154, 90, 26),
+                UpdateBtnFg = Color.White,
+
+                AppAccent = Color.FromArgb(116, 102, 88),
+                AppSoftBg = Color.FromArgb(238, 231, 221)
+            };
+        }
+    }
+
     internal static class MonitorRouter
     {
         public static ScreenRectInfo[] GetCurrentScreens()
@@ -32,6 +429,17 @@ namespace PhoneB
                 };
             }
             return res;
+        }
+
+        public static float GetMonitorDpiScale(ScreenRectInfo target)
+        {
+            if (target == null) return 1.0f;
+            int cx = target.WorkingArea.Left + target.WorkingArea.Width / 2;
+            int cy = target.WorkingArea.Top + target.WorkingArea.Height / 2;
+            float s = InputHelper.GetDpiScaleAtPoint(cx, cy);
+            if (s < 1.0f) return 1.0f;
+            if (s > 2.5f) return 2.5f;
+            return s;
         }
 
         public static ScreenRectInfo SelectTargetMonitor(
@@ -92,10 +500,49 @@ namespace PhoneB
 
         public static Point ComputePopupLocation(Rectangle workArea, int width, int height, int stackOffsetY)
         {
-            int x = workArea.Right - width - 16;
-            int y = workArea.Bottom - height - 12 - stackOffsetY;
-            if (x < workArea.Left + 8) x = workArea.Left + 8;
-            if (y < workArea.Top + 8) y = workArea.Top + 8;
+            return ComputePopupLocation(workArea, width, height, stackOffsetY, "bottom_right", 1.0f);
+        }
+
+        public static Point ComputePopupLocation(
+            Rectangle workArea,
+            int width,
+            int height,
+            int stackOffsetY,
+            string position,
+            float dpiScale)
+        {
+            int marginX = (int)Math.Round(16 * dpiScale);
+            int marginY = (int)Math.Round(12 * dpiScale);
+            int edgePad = (int)Math.Round(8 * dpiScale);
+            string pos = (position ?? "bottom_right").Trim().ToLowerInvariant();
+
+            int x;
+            int y;
+            if (pos == "top_right")
+            {
+                x = workArea.Right - width - marginX;
+                y = workArea.Top + marginY + stackOffsetY;
+            }
+            else if (pos == "top_left")
+            {
+                x = workArea.Left + marginX;
+                y = workArea.Top + marginY + stackOffsetY;
+            }
+            else if (pos == "bottom_left")
+            {
+                x = workArea.Left + marginX;
+                y = workArea.Bottom - height - marginY - stackOffsetY;
+            }
+            else
+            {
+                x = workArea.Right - width - marginX;
+                y = workArea.Bottom - height - marginY - stackOffsetY;
+            }
+
+            if (x < workArea.Left + edgePad) x = workArea.Left + edgePad;
+            if (x + width > workArea.Right - edgePad) x = Math.Max(workArea.Left + edgePad, workArea.Right - width - edgePad);
+            if (y < workArea.Top + edgePad) y = workArea.Top + edgePad;
+            if (y + height > workArea.Bottom - edgePad) y = Math.Max(workArea.Top + edgePad, workArea.Bottom - height - edgePad);
             return new Point(x, y);
         }
 
@@ -122,6 +569,59 @@ namespace PhoneB
             catch { }
             return null;
         }
+
+        /// <summary>
+        /// Checks whether the specific target monitor is currently covered by a fullscreen game or video.
+        /// On dual-monitor setups where a game is on Primary and popups go to Secondary, this returns false!
+        /// On single-monitor setups (where popups target Primary), this cleanly protects fullscreen games/videos.
+        /// </summary>
+        public static bool IsMonitorRunningFullscreenApp(ScreenRectInfo target)
+        {
+            if (target == null) return false;
+            try
+            {
+                IntPtr fg = InputHelper.GetForegroundWindow();
+                if (fg == IntPtr.Zero) return false;
+
+                string cls = InputHelper.GetWindowClassName(fg);
+                if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd")
+                {
+                    return false;
+                }
+
+                Screen fgScreen = Screen.FromHandle(fg);
+                if (fgScreen == null || !string.Equals(fgScreen.DeviceName, target.DeviceName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                if (InputHelper.IsShellFullscreenBusy())
+                {
+                    return true;
+                }
+
+                InputHelper.RECT r;
+                if (!InputHelper.GetWindowRect(fg, out r)) return false;
+
+                bool coversFullBounds =
+                    r.Left <= target.Bounds.Left + 2 &&
+                    r.Top <= target.Bounds.Top + 2 &&
+                    r.Right >= target.Bounds.Right - 2 &&
+                    r.Bottom >= target.Bounds.Bottom - 2;
+
+                if (!coversFullBounds) return false;
+
+                // Distinguish true borderless game / fullscreen video from a normal maximized window with auto-hide taskbar
+                bool coversTaskbar = target.WorkingArea.Height < target.Bounds.Height - 4
+                    || target.WorkingArea.Width < target.Bounds.Width - 4;
+                bool borderless = !InputHelper.HasWindowCaption(fg);
+                return coversTaskbar || borderless;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 
     internal static class DwmNative
@@ -134,12 +634,12 @@ namespace PhoneB
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-        public static void ApplyWin11FluentCard(IntPtr hwnd, Color borderColor)
+        public static void ApplyWin11FluentCard(IntPtr hwnd, Color borderColor, bool isLight)
         {
             if (hwnd == IntPtr.Zero) return;
             try
             {
-                int dark = 1;
+                int dark = isLight ? 0 : 1;
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
 
                 int round = DWMWCP_ROUND;
@@ -152,12 +652,12 @@ namespace PhoneB
             catch { }
         }
 
-        public static void ApplyWin11DarkTitleBar(IntPtr hwnd)
+        public static void ApplyWin11TitleBarTheme(IntPtr hwnd, bool isLight)
         {
             if (hwnd == IntPtr.Zero) return;
             try
             {
-                int dark = 1;
+                int dark = isLight ? 0 : 1;
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
             }
             catch { }
@@ -185,7 +685,7 @@ namespace PhoneB
     }
 
     /// <summary>
-    /// Smooth Windows 11 style rounded button with ClearType text, hover/press states, and zero focus-steal.
+    /// Smooth Windows 11 style rounded button with ClearType text, hover/press states, DPI scaling, and zero focus-steal.
     /// </summary>
     internal sealed class FluentButton : Control
     {
@@ -197,7 +697,7 @@ namespace PhoneB
         private bool _hover = false;
         private bool _pressed = false;
 
-        public FluentButton(string text, Color normalBg, Color hoverBg, Color fg, Color borderColor, bool bold)
+        public FluentButton(string text, Color normalBg, Color hoverBg, Color fg, Color borderColor, bool bold, float dpiScale)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
                 | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
@@ -207,8 +707,9 @@ namespace PhoneB
             _hoverBg = hoverBg;
             _pressBg = Darken(normalBg, 14);
             _borderColor = borderColor;
+            _radius = Math.Max(4, (int)Math.Round(6 * dpiScale));
             ForeColor = fg;
-            Font = new Font("Malgun Gothic", 8.75f, bold ? FontStyle.Bold : FontStyle.Regular);
+            Font = new Font("Malgun Gothic", 8.75f * (96f / 72f) * dpiScale, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
             Cursor = Cursors.Hand;
             TabStop = false;
         }
@@ -296,7 +797,7 @@ namespace PhoneB
 
         private static Color Darken(Color c, int delta)
         {
-            if (c.A == 0) return Color.FromArgb(40, 255, 255, 255);
+            if (c.A == 0) return Color.FromArgb(40, 128, 128, 128);
             return Color.FromArgb(c.A, Math.Max(0, c.R - delta), Math.Max(0, c.G - delta), Math.Max(0, c.B - delta));
         }
     }
@@ -308,6 +809,7 @@ namespace PhoneB
         Sms,
         File,
         Update,
+        Welcome,
         App
     }
 
@@ -325,16 +827,14 @@ namespace PhoneB
         public string FilePath;
         public bool IsImage;
         public bool CanReply;
+        public bool BypassFullscreenQuiet;
         public ReleaseInfo UpdateRelease;
         public int AutoCloseMs;
     }
 
     /// <summary>
-    /// Native Windows 11 Fluent dark notification card:
-    /// - DWM hardware-accelerated rounded corners + real soft drop shadow + crisp border
-    /// - ClearType TextRenderer typography + crisp vector category icons (zero broken emoji boxes)
-    /// - Strictly WS_EX_NOACTIVATE / MA_NOACTIVATE (never steals focus from games or browsers)
-    /// - Smooth fade-in/fade-out and bottom remaining-time hairline bar (pauses on hover)
+    /// Native Windows 11 Fluent notification card with 6 selectable themes and Per-Monitor DPI v2 scaling.
+    /// Strictly WS_EX_NOACTIVATE / MA_NOACTIVATE (never steals focus from games or browsers).
     /// </summary>
     internal sealed class PopupCardForm : Form
     {
@@ -344,17 +844,8 @@ namespace PhoneB
         private const int WM_MOUSEACTIVATE = 0x0021;
         private const int MA_NOACTIVATE = 3;
 
-        // Windows 11 Fluent Dark Palette
-        private static readonly Color SurfaceBg = Color.FromArgb(32, 36, 44);         // #20242C
-        private static readonly Color SurfaceBorder = Color.FromArgb(56, 63, 78);   // #383F4E
-        private static readonly Color SecondaryBtn = Color.FromArgb(46, 52, 64);    // #2E3440
-        private static readonly Color SecondaryHover = Color.FromArgb(60, 68, 84);  // #3C4454
-        private static readonly Color SecondaryBorder = Color.FromArgb(70, 79, 96); // #464F60
-        private static readonly Color TextPrimary = Color.FromArgb(244, 246, 250);
-        private static readonly Color TextSecondary = Color.FromArgb(164, 174, 190);
-        private static readonly Color TextMuted = Color.FromArgb(128, 140, 158);
-
         public PopupPayload Payload { get; private set; }
+        public float DpiScale { get; private set; }
         public event Action<PopupCardForm> OnClosedCard;
         public event Action<string, bool> OnOtpAutoType;
         public event Action<string> OnOtpCopy;
@@ -364,7 +855,9 @@ namespace PhoneB
         public event Action<string> OnFileCopyImage;
         public event Action<string> OnFileRevealFolder;
         public event Action<ReleaseInfo> OnUpdateApply;
+        public event Action OnOpenQrRequested;
 
+        private readonly PopupTheme _theme;
         private readonly Color _accentColor;
         private readonly Color _accentSoftBg;
         private readonly Timer _lifeTimer;
@@ -385,17 +878,38 @@ namespace PhoneB
         private FluentButton _autoTypeBtn = null;
         private FluentButton _closeBtn = null;
 
-        private readonly Font _fontHeader = new Font("Malgun Gothic", 8.5f, FontStyle.Bold);
-        private readonly Font _fontTitle = new Font("Malgun Gothic", 10.5f, FontStyle.Bold);
-        private readonly Font _fontCallTitle = new Font("Malgun Gothic", 13f, FontStyle.Bold);
-        private readonly Font _fontBody = new Font("Malgun Gothic", 9.25f, FontStyle.Regular);
-        private readonly Font _fontSub = new Font("Malgun Gothic", 8.5f, FontStyle.Regular);
-        private readonly Font _fontOtp = new Font("Consolas", 22f, FontStyle.Bold);
-        private readonly Font _fontMonoSub = new Font("Consolas", 9.5f, FontStyle.Regular);
+        private readonly Font _fontHeader;
+        private readonly Font _fontTitle;
+        private readonly Font _fontCallTitle;
+        private readonly Font _fontBody;
+        private readonly Font _fontSub;
+        private readonly Font _fontOtp;
+        private readonly Font _fontMonoSub;
 
-        public PopupCardForm(PopupPayload payload, bool enableCountdownAutoType, bool autoEnter)
+        private int S(int px)
+        {
+            return (int)Math.Round(px * DpiScale);
+        }
+
+        private Font MakeFont(string family, float pt, FontStyle style)
+        {
+            return new Font(family, pt * (96f / 72f) * DpiScale, style, GraphicsUnit.Pixel);
+        }
+
+        public PopupCardForm(PopupPayload payload, PopupTheme theme, float dpiScale, bool enableCountdownAutoType, bool autoEnter)
         {
             Payload = payload;
+            _theme = theme ?? PopupTheme.Resolve("fluent_dark");
+            DpiScale = (dpiScale >= 1.0f && dpiScale <= 2.5f) ? dpiScale : 1.0f;
+
+            _fontHeader = MakeFont("Malgun Gothic", 8.5f, FontStyle.Bold);
+            _fontTitle = MakeFont("Malgun Gothic", 10.5f, FontStyle.Bold);
+            _fontCallTitle = MakeFont("Malgun Gothic", 13f, FontStyle.Bold);
+            _fontBody = MakeFont("Malgun Gothic", 9.25f, FontStyle.Regular);
+            _fontSub = MakeFont("Malgun Gothic", 8.5f, FontStyle.Regular);
+            _fontOtp = MakeFont("Consolas", 22f, FontStyle.Bold);
+            _fontMonoSub = MakeFont("Consolas", 9.5f, FontStyle.Regular);
+
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
                 | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
 
@@ -404,70 +918,80 @@ namespace PhoneB
             ShowInTaskbar = false;
             TopMost = true;
             DoubleBuffered = true;
-            BackColor = SurfaceBg;
-            ForeColor = TextPrimary;
+            BackColor = _theme.SurfaceBg;
+            ForeColor = _theme.TextPrimary;
             Opacity = 0.0;
 
             switch (payload.Kind)
             {
                 case PopupKind.Otp:
-                    _accentColor = Color.FromArgb(16, 185, 129);
-                    _accentSoftBg = Color.FromArgb(20, 58, 52);
-                    Width = 360;
-                    Height = 152;
+                    _accentColor = _theme.OtpAccent;
+                    _accentSoftBg = _theme.OtpSoftBg;
+                    Width = S(360);
+                    Height = S(152);
                     _headerText = "인증번호  ·  " + CleanDisplayText(payload.Title, "SMS");
                     _titleText = payload.OtpCode ?? "";
                     _bodyText = CleanDisplayText(payload.Body, "");
                     break;
                 case PopupKind.Call:
-                    _accentColor = Color.FromArgb(244, 63, 94);
-                    _accentSoftBg = Color.FromArgb(66, 28, 40);
-                    Width = 360;
-                    Height = 142;
+                    _accentColor = _theme.CallAccent;
+                    _accentSoftBg = _theme.CallSoftBg;
+                    Width = S(360);
+                    Height = S(142);
                     _headerText = "수신 전화  ·  벨 울리는 중";
                     _titleText = CleanDisplayText(string.IsNullOrEmpty(payload.Title) ? payload.PhoneNumber : payload.Title, "알 수 없는 번호");
                     _bodyText = CleanDisplayText(payload.PhoneNumber, "");
                     break;
                 case PopupKind.Sms:
-                    _accentColor = Color.FromArgb(56, 189, 248);
-                    _accentSoftBg = Color.FromArgb(22, 52, 72);
-                    Width = 360;
-                    Height = 122;
+                    _accentColor = _theme.SmsAccent;
+                    _accentSoftBg = _theme.SmsSoftBg;
+                    Width = S(360);
+                    Height = S(122);
                     _headerText = CleanDisplayText(payload.Subtitle, "메시지")
                         + (string.IsNullOrEmpty(payload.Title) ? "" : ("  ·  " + CleanDisplayText(payload.Title, "")));
                     _bodyText = CleanDisplayText(payload.Body, "");
                     break;
                 case PopupKind.File:
-                    _accentColor = Color.FromArgb(129, 140, 248);
-                    _accentSoftBg = Color.FromArgb(38, 42, 76);
-                    Width = 368;
-                    Height = 138;
+                    _accentColor = _theme.FileAccent;
+                    _accentSoftBg = _theme.FileSoftBg;
+                    Width = S(368);
+                    Height = S(138);
                     _headerText = CleanDisplayText(payload.Subtitle, "사진 수신");
                     _titleText = CleanDisplayText(payload.Title, "이미지");
                     _bodyText = CleanDisplayText(payload.Body, "");
                     if (payload.IsImage && !string.IsNullOrEmpty(payload.FilePath) && System.IO.File.Exists(payload.FilePath))
                     {
-                        _thumbImage = LoadSafeThumbnail(payload.FilePath, 60, 60);
+                        int thumbPx = S(60);
+                        _thumbImage = LoadSafeThumbnail(payload.FilePath, thumbPx, thumbPx);
                         if (_thumbImage != null)
                         {
-                            _thumbRect = new Rectangle(16, 22, 60, 60);
+                            _thumbRect = new Rectangle(S(16), S(22), thumbPx, thumbPx);
                         }
                     }
                     break;
                 case PopupKind.Update:
-                    _accentColor = Color.FromArgb(56, 189, 248);
-                    _accentSoftBg = Color.FromArgb(22, 52, 72);
-                    Width = 360;
-                    Height = 136;
+                    _accentColor = _theme.UpdateAccent;
+                    _accentSoftBg = _theme.UpdateSoftBg;
+                    Width = S(360);
+                    Height = S(136);
                     _headerText = CleanDisplayText(payload.Subtitle, "PhoneB 업데이트");
                     _titleText = CleanDisplayText(payload.Title, "새 버전 출시");
                     _bodyText = CleanDisplayText(payload.Body, "");
                     break;
+                case PopupKind.Welcome:
+                    _accentColor = _theme.SmsAccent;
+                    _accentSoftBg = _theme.SmsSoftBg;
+                    Width = S(368);
+                    Height = S(138);
+                    _headerText = CleanDisplayText(payload.Subtitle, "PhoneB 시작됨");
+                    _titleText = CleanDisplayText(payload.Title, "트레이에서 실행 중입니다");
+                    _bodyText = CleanDisplayText(payload.Body, "");
+                    break;
                 default:
-                    _accentColor = Color.FromArgb(148, 163, 184);
-                    _accentSoftBg = Color.FromArgb(44, 50, 62);
-                    Width = 336;
-                    Height = 78;
+                    _accentColor = _theme.AppAccent;
+                    _accentSoftBg = _theme.AppSoftBg;
+                    Width = S(336);
+                    Height = S(78);
                     _headerText = CleanDisplayText(payload.Subtitle, "알림")
                         + (string.IsNullOrEmpty(payload.Title) ? "" : ("  ·  " + CleanDisplayText(payload.Title, "")));
                     _bodyText = CleanDisplayText(payload.Body, "");
@@ -493,7 +1017,8 @@ namespace PhoneB
                 }
                 else
                 {
-                    Invalidate(new Rectangle(0, Height - 4, Width, 4));
+                    int barH = Math.Max(3, S(4));
+                    Invalidate(new Rectangle(0, Height - barH, Width, barH));
                 }
             };
             _lifeTimer.Start();
@@ -558,7 +1083,7 @@ namespace PhoneB
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            DwmNative.ApplyWin11FluentCard(Handle, SurfaceBorder);
+            DwmNative.ApplyWin11FluentCard(Handle, _theme.SurfaceBorder, _theme.IsLight);
         }
 
         protected override bool ShowWithoutActivation
@@ -580,7 +1105,6 @@ namespace PhoneB
         {
             if (m.Msg == WM_MOUSEACTIVATE)
             {
-                // Strictly never steal focus from active game/browser!
                 m.Result = (IntPtr)MA_NOACTIVATE;
                 return;
             }
@@ -607,20 +1131,19 @@ namespace PhoneB
 
         private void BuildButtons(bool enableCountdownAutoType, bool autoEnter)
         {
-            // Minimal native-style '✕' close button top-right
-            _closeBtn = new FluentButton("✕", Color.Transparent, Color.FromArgb(52, 58, 72), TextMuted, Color.Transparent, false);
-            _closeBtn.Font = new Font("Segoe UI", 8.5f, FontStyle.Regular);
-            _closeBtn.SetCornerRadius(5);
-            _closeBtn.SetBounds(Width - 34, 10, 24, 24);
+            _closeBtn = new FluentButton("✕", Color.Transparent, _theme.CloseHover, _theme.TextMuted, Color.Transparent, false, DpiScale);
+            _closeBtn.Font = MakeFont("Segoe UI", 8.5f, FontStyle.Regular);
+            _closeBtn.SetCornerRadius(Math.Max(4, S(5)));
+            _closeBtn.SetBounds(Width - S(34), S(10), S(24), S(24));
             _closeBtn.Click += delegate { BeginFadeOutClose(); };
             Controls.Add(_closeBtn);
 
             if (Payload.Kind == PopupKind.Otp)
             {
-                int y = 108;
-                _autoTypeBtn = new FluentButton("자동 입력", Color.FromArgb(16, 185, 129), Color.FromArgb(5, 150, 105),
-                    Color.FromArgb(9, 20, 18), Color.Transparent, true);
-                _autoTypeBtn.SetBounds(16, y, 136, 30);
+                int y = S(108);
+                _autoTypeBtn = new FluentButton("자동 입력", _theme.OtpBtnBg, _theme.OtpBtnHover,
+                    _theme.OtpBtnFg, Color.Transparent, true, DpiScale);
+                _autoTypeBtn.SetBounds(S(16), y, S(136), S(30));
                 _autoTypeBtn.Click += delegate
                 {
                     _countdownTimer.Stop();
@@ -628,8 +1151,9 @@ namespace PhoneB
                 };
                 Controls.Add(_autoTypeBtn);
 
-                FluentButton copyBtn = new FluentButton("복사", SecondaryBtn, SecondaryHover, TextPrimary, SecondaryBorder, false);
-                copyBtn.SetBounds(160, y, 88, 30);
+                FluentButton copyBtn = new FluentButton("복사", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                copyBtn.SetBounds(S(160), y, S(88), S(30));
                 copyBtn.Click += delegate
                 {
                     _countdownTimer.Stop();
@@ -639,16 +1163,18 @@ namespace PhoneB
                 };
                 Controls.Add(copyBtn);
 
-                FluentButton closeBtn = new FluentButton("닫기", SecondaryBtn, SecondaryHover, TextSecondary, SecondaryBorder, false);
-                closeBtn.SetBounds(256, y, 88, 30);
+                FluentButton closeBtn = new FluentButton("닫기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
+                closeBtn.SetBounds(S(256), y, S(88), S(30));
                 closeBtn.Click += delegate { BeginFadeOutClose(); };
                 Controls.Add(closeBtn);
             }
             else if (Payload.Kind == PopupKind.Call)
             {
-                int y = 98;
-                FluentButton muteBtn = new FluentButton("벨 무음", SecondaryBtn, SecondaryHover, TextPrimary, SecondaryBorder, false);
-                muteBtn.SetBounds(16, y, 96, 30);
+                int y = S(98);
+                FluentButton muteBtn = new FluentButton("벨 무음", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                muteBtn.SetBounds(S(16), y, S(96), S(30));
                 muteBtn.Click += delegate
                 {
                     Action<string, string> cb = OnCallAction;
@@ -657,9 +1183,9 @@ namespace PhoneB
                 };
                 Controls.Add(muteBtn);
 
-                FluentButton rejectBtn = new FluentButton("거절", Color.FromArgb(225, 29, 72), Color.FromArgb(190, 18, 60),
-                    Color.White, Color.Transparent, true);
-                rejectBtn.SetBounds(120, y, 96, 30);
+                FluentButton rejectBtn = new FluentButton("거절", _theme.CallRejectBg, _theme.CallRejectHover,
+                    _theme.CallRejectFg, Color.Transparent, true, DpiScale);
+                rejectBtn.SetBounds(S(120), y, S(96), S(30));
                 rejectBtn.Click += delegate
                 {
                     Action<string, string> cb = OnCallAction;
@@ -668,8 +1194,9 @@ namespace PhoneB
                 };
                 Controls.Add(rejectBtn);
 
-                FluentButton smsBtn = new FluentButton("문자 회신", SecondaryBtn, SecondaryHover, Color.FromArgb(125, 211, 252), SecondaryBorder, false);
-                smsBtn.SetBounds(224, y, 120, 30);
+                FluentButton smsBtn = new FluentButton("문자 회신", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.CallSmsFg, _theme.SecondaryBorder, false, DpiScale);
+                smsBtn.SetBounds(S(224), y, S(120), S(30));
                 smsBtn.Click += delegate
                 {
                     Action<string, string> cb = OnCallAction;
@@ -680,9 +1207,10 @@ namespace PhoneB
             }
             else if (Payload.Kind == PopupKind.Sms)
             {
-                int y = 80;
-                FluentButton dismissPhoneBtn = new FluentButton("폰 알림 지우기", SecondaryBtn, SecondaryHover, TextPrimary, SecondaryBorder, false);
-                dismissPhoneBtn.SetBounds(16, y, 186, 28);
+                int y = S(80);
+                FluentButton dismissPhoneBtn = new FluentButton("폰 알림 지우기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                dismissPhoneBtn.SetBounds(S(16), y, S(186), S(28));
                 dismissPhoneBtn.Click += delegate
                 {
                     Action<string> cb = OnDismissPhoneNotif;
@@ -691,17 +1219,18 @@ namespace PhoneB
                 };
                 Controls.Add(dismissPhoneBtn);
 
-                FluentButton closeBtn = new FluentButton("닫기", SecondaryBtn, SecondaryHover, TextSecondary, SecondaryBorder, false);
-                closeBtn.SetBounds(210, y, 134, 28);
+                FluentButton closeBtn = new FluentButton("닫기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
+                closeBtn.SetBounds(S(210), y, S(134), S(28));
                 closeBtn.Click += delegate { BeginFadeOutClose(); };
                 Controls.Add(closeBtn);
             }
             else if (Payload.Kind == PopupKind.File)
             {
-                int y = 94;
-                FluentButton viewBtn = new FluentButton("바로 보기", Color.FromArgb(99, 102, 241), Color.FromArgb(79, 70, 229),
-                    Color.White, Color.Transparent, true);
-                viewBtn.SetBounds(16, y, 114, 30);
+                int y = S(94);
+                FluentButton viewBtn = new FluentButton("바로 보기", _theme.FileBtnBg, _theme.FileBtnHover,
+                    _theme.FileBtnFg, Color.Transparent, true, DpiScale);
+                viewBtn.SetBounds(S(16), y, S(114), S(30));
                 viewBtn.Click += delegate
                 {
                     Action<string> cb = OnFileOpen;
@@ -710,8 +1239,9 @@ namespace PhoneB
                 };
                 Controls.Add(viewBtn);
 
-                FluentButton copyImgBtn = new FluentButton("이미지 복사", SecondaryBtn, SecondaryHover, Color.FromArgb(110, 231, 183), SecondaryBorder, false);
-                copyImgBtn.SetBounds(138, y, 118, 30);
+                FluentButton copyImgBtn = new FluentButton("이미지 복사", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.FileCopyFg, _theme.SecondaryBorder, false, DpiScale);
+                copyImgBtn.SetBounds(S(138), y, S(118), S(30));
                 copyImgBtn.Click += delegate
                 {
                     Action<string> cb = OnFileCopyImage;
@@ -720,8 +1250,9 @@ namespace PhoneB
                 };
                 Controls.Add(copyImgBtn);
 
-                FluentButton folderBtn = new FluentButton("폴더", SecondaryBtn, SecondaryHover, TextPrimary, SecondaryBorder, false);
-                folderBtn.SetBounds(264, y, 88, 30);
+                FluentButton folderBtn = new FluentButton("폴더", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                folderBtn.SetBounds(S(264), y, S(88), S(30));
                 folderBtn.Click += delegate
                 {
                     Action<string> cb = OnFileRevealFolder;
@@ -732,10 +1263,10 @@ namespace PhoneB
             }
             else if (Payload.Kind == PopupKind.Update)
             {
-                int y = 92;
-                FluentButton updBtn = new FluentButton("지금 자동 업데이트", Color.FromArgb(14, 165, 233), Color.FromArgb(2, 132, 199),
-                    Color.White, Color.Transparent, true);
-                updBtn.SetBounds(16, y, 210, 30);
+                int y = S(92);
+                FluentButton updBtn = new FluentButton("지금 자동 업데이트", _theme.UpdateBtnBg, _theme.UpdateBtnHover,
+                    _theme.UpdateBtnFg, Color.Transparent, true, DpiScale);
+                updBtn.SetBounds(S(16), y, S(210), S(30));
                 updBtn.Click += delegate
                 {
                     updBtn.Text = "다운로드 중...";
@@ -744,10 +1275,31 @@ namespace PhoneB
                 };
                 Controls.Add(updBtn);
 
-                FluentButton laterBtn = new FluentButton("나중에", SecondaryBtn, SecondaryHover, TextSecondary, SecondaryBorder, false);
-                laterBtn.SetBounds(234, y, 110, 30);
+                FluentButton laterBtn = new FluentButton("나중에", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
+                laterBtn.SetBounds(S(234), y, S(110), S(30));
                 laterBtn.Click += delegate { BeginFadeOutClose(); };
                 Controls.Add(laterBtn);
+            }
+            else if (Payload.Kind == PopupKind.Welcome)
+            {
+                int y = S(94);
+                FluentButton qrBtn = new FluentButton("QR 연결 창 열기", _theme.UpdateBtnBg, _theme.UpdateBtnHover,
+                    _theme.UpdateBtnFg, Color.Transparent, true, DpiScale);
+                qrBtn.SetBounds(S(16), y, S(214), S(30));
+                qrBtn.Click += delegate
+                {
+                    Action cb = OnOpenQrRequested;
+                    if (cb != null) cb();
+                    BeginFadeOutClose();
+                };
+                Controls.Add(qrBtn);
+
+                FluentButton okBtn = new FluentButton("닫기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                    _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
+                okBtn.SetBounds(S(238), y, S(114), S(30));
+                okBtn.Click += delegate { BeginFadeOutClose(); };
+                Controls.Add(okBtn);
             }
         }
 
@@ -755,22 +1307,22 @@ namespace PhoneB
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(SurfaceBg);
+            g.Clear(_theme.SurfaceBg);
 
             // Subtle Windows 11 top specular highlight line
-            using (Pen topHi = new Pen(Color.FromArgb(24, 255, 255, 255), 1f))
+            using (Pen topHi = new Pen(_theme.TopHighlight, 1f))
             {
                 g.DrawLine(topHi, 0, 0, Width, 0);
             }
 
             if (Payload.Kind == PopupKind.File)
             {
-                int textX = 16;
+                int textX = S(16);
                 if (_thumbImage != null && !_thumbRect.IsEmpty)
                 {
-                    using (GraphicsPath tp = GdiRounded.CreateRoundedRect(_thumbRect, 8))
+                    using (GraphicsPath tp = GdiRounded.CreateRoundedRect(_thumbRect, S(8)))
                     {
-                        using (SolidBrush tb = new SolidBrush(Color.FromArgb(20, 24, 30)))
+                        using (SolidBrush tb = new SolidBrush(_theme.ThumbBg))
                         {
                             g.FillPath(tb, tp);
                         }
@@ -779,94 +1331,93 @@ namespace PhoneB
                         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                         g.DrawImage(_thumbImage, _thumbRect);
                         g.Clip = oldClip;
-                        using (Pen borderPen = new Pen(SurfaceBorder, 1f))
+                        using (Pen borderPen = new Pen(_theme.SurfaceBorder, 1f))
                         {
                             g.DrawPath(borderPen, tp);
                         }
                     }
-                    textX = _thumbRect.Right + 12;
+                    textX = _thumbRect.Right + S(12);
                 }
 
-                DrawCategoryIcon(g, textX, 13, 20, Payload.Kind);
+                DrawCategoryIcon(g, textX, S(13), S(20), Payload.Kind);
                 TextRenderer.DrawText(g, _headerText, _fontHeader,
-                    new Rectangle(textX + 26, 13, Width - textX - 66, 20),
+                    new Rectangle(textX + S(26), S(13), Width - textX - S(66), S(20)),
                     _accentColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _titleText, _fontTitle,
-                    new Rectangle(textX, 37, Width - textX - 18, 22),
-                    TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(textX, S(37), Width - textX - S(18), S(22)),
+                    _theme.TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontSub,
-                    new Rectangle(textX, 61, Width - textX - 18, 22),
-                    TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(textX, S(61), Width - textX - S(18), S(22)),
+                    _theme.TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else if (Payload.Kind == PopupKind.Otp)
             {
-                DrawCategoryIcon(g, 16, 12, 22, Payload.Kind);
+                DrawCategoryIcon(g, S(16), S(12), S(22), Payload.Kind);
                 TextRenderer.DrawText(g, _headerText, _fontHeader,
-                    new Rectangle(46, 12, Width - 88, 22),
+                    new Rectangle(S(46), S(12), Width - S(88), S(22)),
                     _accentColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _titleText, _fontOtp,
-                    new Rectangle(16, 38, Width - 32, 38),
-                    TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(38), Width - S(32), S(38)),
+                    _theme.TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontSub,
-                    new Rectangle(16, 78, Width - 32, 22),
-                    TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(78), Width - S(32), S(22)),
+                    _theme.TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else if (Payload.Kind == PopupKind.Call)
             {
-                DrawCategoryIcon(g, 16, 12, 22, Payload.Kind);
+                DrawCategoryIcon(g, S(16), S(12), S(22), Payload.Kind);
                 TextRenderer.DrawText(g, _headerText, _fontHeader,
-                    new Rectangle(46, 12, Width - 88, 22),
+                    new Rectangle(S(46), S(12), Width - S(88), S(22)),
                     _accentColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _titleText, _fontCallTitle,
-                    new Rectangle(16, 39, Width - 32, 28),
-                    TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(39), Width - S(32), S(28)),
+                    _theme.TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontMonoSub,
-                    new Rectangle(16, 68, Width - 32, 20),
-                    TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(68), Width - S(32), S(20)),
+                    _theme.TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else if (Payload.Kind == PopupKind.Sms)
             {
-                DrawCategoryIcon(g, 16, 12, 22, Payload.Kind);
+                DrawCategoryIcon(g, S(16), S(12), S(22), Payload.Kind);
                 TextRenderer.DrawText(g, _headerText, _fontHeader,
-                    new Rectangle(46, 12, Width - 88, 22),
+                    new Rectangle(S(46), S(12), Width - S(88), S(22)),
                     _accentColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontBody,
-                    new Rectangle(16, 39, Width - 32, 36),
-                    TextPrimary, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(39), Width - S(32), S(36)),
+                    _theme.TextPrimary, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
-            else if (Payload.Kind == PopupKind.Update)
+            else if (Payload.Kind == PopupKind.Update || Payload.Kind == PopupKind.Welcome)
             {
-                DrawCategoryIcon(g, 16, 12, 22, Payload.Kind);
+                DrawCategoryIcon(g, S(16), S(12), S(22), Payload.Kind);
                 TextRenderer.DrawText(g, _headerText, _fontHeader,
-                    new Rectangle(46, 12, Width - 88, 22),
+                    new Rectangle(S(46), S(12), Width - S(88), S(22)),
                     _accentColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _titleText, _fontTitle,
-                    new Rectangle(16, 38, Width - 32, 22),
-                    TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(38), Width - S(32), S(22)),
+                    _theme.TextPrimary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontSub,
-                    new Rectangle(16, 62, Width - 32, 22),
-                    TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(62), Width - S(32), S(24)),
+                    _theme.TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else
             {
-                // Slim native toast
-                DrawCategoryIcon(g, 14, 15, 22, Payload.Kind);
+                DrawCategoryIcon(g, S(14), S(15), S(22), Payload.Kind);
                 TextRenderer.DrawText(g, _headerText, _fontHeader,
-                    new Rectangle(44, 13, Width - 84, 20),
-                    TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(44), S(13), Width - S(84), S(20)),
+                    _theme.TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontBody,
-                    new Rectangle(44, 35, Width - 58, 34),
-                    TextPrimary, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(44), S(35), Width - S(58), S(34)),
+                    _theme.TextPrimary, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
 
             // Bottom subtle remaining-time hairline bar
@@ -874,27 +1425,25 @@ namespace PhoneB
             {
                 double frac = Math.Max(0.0, Math.Min(1.0, (double)_remainingMs / _totalMs));
                 int barW = (int)(Width * frac);
-                using (SolidBrush track = new SolidBrush(Color.FromArgb(42, 47, 58)))
+                int barH = Math.Max(2, S(2));
+                using (SolidBrush track = new SolidBrush(_theme.ProgressTrack))
                 {
-                    g.FillRectangle(track, 0, Height - 2, Width, 2);
+                    g.FillRectangle(track, 0, Height - barH, Width, barH);
                 }
                 if (barW > 0)
                 {
                     using (SolidBrush prog = new SolidBrush(_accentColor))
                     {
-                        g.FillRectangle(prog, 0, Height - 2, barW, 2);
+                        g.FillRectangle(prog, 0, Height - barH, barW, barH);
                     }
                 }
             }
         }
 
-        /// <summary>
-        /// Draws crisp vector category icons with anti-aliased GDI+ (no broken font emoji glyphs!).
-        /// </summary>
         private void DrawCategoryIcon(Graphics g, int x, int y, int size, PopupKind kind)
         {
             Rectangle badge = new Rectangle(x, y, size, size);
-            using (GraphicsPath bp = GdiRounded.CreateRoundedRect(badge, 6))
+            using (GraphicsPath bp = GdiRounded.CreateRoundedRect(badge, Math.Max(4, S(6))))
             using (SolidBrush bg = new SolidBrush(_accentSoftBg))
             {
                 g.FillPath(bg, bp);
@@ -902,7 +1451,8 @@ namespace PhoneB
 
             float cx = x + size / 2f;
             float cy = y + size / 2f;
-            using (Pen p = new Pen(_accentColor, 1.6f))
+            float sc = size / 22f;
+            using (Pen p = new Pen(_accentColor, Math.Max(1.4f, 1.6f * sc)))
             using (SolidBrush b = new SolidBrush(_accentColor))
             {
                 p.StartCap = LineCap.Round;
@@ -911,56 +1461,56 @@ namespace PhoneB
 
                 if (kind == PopupKind.Otp)
                 {
-                    // Padlock vector glyph
-                    g.DrawArc(p, cx - 3f, cy - 5.5f, 6f, 6f, 180, 180);
-                    g.DrawRectangle(p, cx - 4.5f, cy - 1.5f, 9f, 6.5f);
+                    g.DrawArc(p, cx - 3f * sc, cy - 5.5f * sc, 6f * sc, 6f * sc, 180, 180);
+                    g.DrawRectangle(p, cx - 4.5f * sc, cy - 1.5f * sc, 9f * sc, 6.5f * sc);
                 }
                 else if (kind == PopupKind.Call)
                 {
-                    // Phone handset curve
-                    g.DrawArc(p, cx - 5f, cy - 5f, 10f, 10f, 200, 140);
-                    g.FillEllipse(b, cx - 5.5f, cy + 0.5f, 3.2f, 3.2f);
-                    g.FillEllipse(b, cx + 2.3f, cy + 0.5f, 3.2f, 3.2f);
+                    g.DrawArc(p, cx - 5f * sc, cy - 5f * sc, 10f * sc, 10f * sc, 200, 140);
+                    g.FillEllipse(b, cx - 5.5f * sc, cy + 0.5f * sc, 3.2f * sc, 3.2f * sc);
+                    g.FillEllipse(b, cx + 2.3f * sc, cy + 0.5f * sc, 3.2f * sc, 3.2f * sc);
                 }
                 else if (kind == PopupKind.Sms)
                 {
-                    // Clean speech bubble
-                    Rectangle r = new Rectangle((int)(cx - 5.5f), (int)(cy - 4.5f), 11, 8);
-                    using (GraphicsPath sp = GdiRounded.CreateRoundedRect(r, 3))
+                    Rectangle r = new Rectangle((int)(cx - 5.5f * sc), (int)(cy - 4.5f * sc), (int)(11 * sc), (int)(8 * sc));
+                    using (GraphicsPath sp = GdiRounded.CreateRoundedRect(r, Math.Max(2, (int)(3 * sc))))
                     {
                         g.DrawPath(p, sp);
                     }
-                    g.DrawLine(p, cx - 2.5f, cy + 3.5f, cx - 4.5f, cy + 6f);
+                    g.DrawLine(p, cx - 2.5f * sc, cy + 3.5f * sc, cx - 4.5f * sc, cy + 6f * sc);
                 }
                 else if (kind == PopupKind.File)
                 {
-                    // Photo frame + mountain peak
-                    g.DrawRectangle(p, cx - 5f, cy - 4.5f, 10f, 9f);
+                    g.DrawRectangle(p, cx - 5f * sc, cy - 4.5f * sc, 10f * sc, 9f * sc);
                     g.DrawLines(p, new PointF[]
                     {
-                        new PointF(cx - 4f, cy + 3f),
-                        new PointF(cx - 1.2f, cy - 0.5f),
-                        new PointF(cx + 1.2f, cy + 1.5f),
-                        new PointF(cx + 3f, cy - 1f),
-                        new PointF(cx + 4.5f, cy + 3f)
+                        new PointF(cx - 4f * sc, cy + 3f * sc),
+                        new PointF(cx - 1.2f * sc, cy - 0.5f * sc),
+                        new PointF(cx + 1.2f * sc, cy + 1.5f * sc),
+                        new PointF(cx + 3f * sc, cy - 1f * sc),
+                        new PointF(cx + 4.5f * sc, cy + 3f * sc)
                     });
                 }
                 else if (kind == PopupKind.Update)
                 {
-                    // Download arrow into bar
-                    g.DrawLine(p, cx, cy - 4.5f, cx, cy + 2f);
-                    g.DrawLine(p, cx - 3.2f, cy - 0.8f, cx, cy + 2.4f);
-                    g.DrawLine(p, cx + 3.2f, cy - 0.8f, cx, cy + 2.4f);
-                    g.DrawLine(p, cx - 4.5f, cy + 4.5f, cx + 4.5f, cy + 4.5f);
+                    g.DrawLine(p, cx, cy - 4.5f * sc, cx, cy + 2f * sc);
+                    g.DrawLine(p, cx - 3.2f * sc, cy - 0.8f * sc, cx, cy + 2.4f * sc);
+                    g.DrawLine(p, cx + 3.2f * sc, cy - 0.8f * sc, cx, cy + 2.4f * sc);
+                    g.DrawLine(p, cx - 4.5f * sc, cy + 4.5f * sc, cx + 4.5f * sc, cy + 4.5f * sc);
+                }
+                else if (kind == PopupKind.Welcome)
+                {
+                    // Clean phone frame + center dot
+                    g.DrawRectangle(p, cx - 3.8f * sc, cy - 5.2f * sc, 7.6f * sc, 10.4f * sc);
+                    g.FillEllipse(b, cx - 1.5f * sc, cy - 1.5f * sc, 3f * sc, 3f * sc);
                 }
                 else
                 {
-                    // Clean bell glyph
-                    g.DrawArc(p, cx - 4f, cy - 4.5f, 8f, 8f, 180, 180);
-                    g.DrawLine(p, cx - 4f, cy - 0.5f, cx - 5f, cy + 3f);
-                    g.DrawLine(p, cx + 4f, cy - 0.5f, cx + 5f, cy + 3f);
-                    g.DrawLine(p, cx - 5f, cy + 3f, cx + 5f, cy + 3f);
-                    g.FillEllipse(b, cx - 1.3f, cy + 3.6f, 2.6f, 2.6f);
+                    g.DrawArc(p, cx - 4f * sc, cy - 4.5f * sc, 8f * sc, 8f * sc, 180, 180);
+                    g.DrawLine(p, cx - 4f * sc, cy - 0.5f * sc, cx - 5f * sc, cy + 3f * sc);
+                    g.DrawLine(p, cx + 4f * sc, cy - 0.5f * sc, cx + 5f * sc, cy + 3f * sc);
+                    g.DrawLine(p, cx - 5f * sc, cy + 3f * sc, cx + 5f * sc, cy + 3f * sc);
+                    g.FillEllipse(b, cx - 1.3f * sc, cy + 3.6f * sc, 2.6f * sc, 2.6f * sc);
                 }
             }
         }
@@ -968,7 +1518,6 @@ namespace PhoneB
         private static string CleanDisplayText(string raw, string fallback)
         {
             if (string.IsNullOrWhiteSpace(raw)) return fallback;
-            // Strip surrogate emoji pairs & variation selectors that turn into ugly boxes in Win32 non-DirectWrite controls
             System.Text.StringBuilder sb = new System.Text.StringBuilder(raw.Length);
             for (int i = 0; i < raw.Length; i++)
             {
@@ -1101,6 +1650,7 @@ namespace PhoneB
         public event Action<string> OnFileCopyImage;
         public event Action<string> OnFileRevealFolder;
         public event Action<ReleaseInfo> OnUpdateApply;
+        public event Action OnOpenQrRequested;
 
         public PopupManager(ConfigStore store)
         {
@@ -1122,6 +1672,22 @@ namespace PhoneB
                 if (payload.CallState == "idle") return;
             }
 
+            ScreenRectInfo[] screens = MonitorRouter.GetCurrentScreens();
+            ScreenRectInfo fgMon = MonitorRouter.GetForegroundScreen();
+            bool isOtp = payload.Kind == PopupKind.Otp;
+            ScreenRectInfo target = MonitorRouter.SelectTargetMonitor(
+                screens, _store.Data.monitor_policy, fgMon, isOtp);
+
+            // Smart single-monitor fullscreen quiet mode: suppress general App/SMS toasts if the target monitor is covered by a fullscreen game/video
+            bool isNonCritical = payload.Kind == PopupKind.App || payload.Kind == PopupKind.Sms;
+            if (isNonCritical && !payload.BypassFullscreenQuiet && _store.Data.fullscreen_quiet_mode)
+            {
+                if (MonitorRouter.IsMonitorRunningFullscreenApp(target))
+                {
+                    return;
+                }
+            }
+
             while (_cards.Count >= MaxStack)
             {
                 int evictIdx = 0;
@@ -1138,8 +1704,10 @@ namespace PhoneB
                 old.CloseCard();
             }
 
+            float dpiScale = MonitorRouter.GetMonitorDpiScale(target);
+            PopupTheme theme = PopupTheme.Resolve(_store.Data.ui_theme);
             bool countdownMode = _store.Data.otp_auto_type_mode == "countdown_3s";
-            PopupCardForm card = new PopupCardForm(payload, countdownMode, _store.Data.otp_auto_enter);
+            PopupCardForm card = new PopupCardForm(payload, theme, dpiScale, countdownMode, _store.Data.otp_auto_enter);
             card.OnClosedCard += OnCardClosed;
             card.OnOtpAutoType += delegate(string code, bool enter)
             {
@@ -1181,6 +1749,11 @@ namespace PhoneB
                 Action<ReleaseInfo> cb = OnUpdateApply;
                 if (cb != null) cb(r);
             };
+            card.OnOpenQrRequested += delegate
+            {
+                Action cb = OnOpenQrRequested;
+                if (cb != null) cb();
+            };
 
             _cards.Add(card);
             RepositionCards();
@@ -1199,6 +1772,11 @@ namespace PhoneB
             }
         }
 
+        public void RefreshLayout()
+        {
+            RepositionCards();
+        }
+
         private void OnCardClosed(PopupCardForm card)
         {
             _cards.Remove(card);
@@ -1209,9 +1787,9 @@ namespace PhoneB
         {
             ScreenRectInfo[] screens = MonitorRouter.GetCurrentScreens();
             ScreenRectInfo fgMon = MonitorRouter.GetForegroundScreen();
+            string pos = _store.Data.popup_position;
 
-            int offsetSecondary = 0;
-            int offsetSmart = 0;
+            Dictionary<string, int> offsetByMon = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             for (int i = 0; i < _cards.Count; i++)
             {
@@ -1220,15 +1798,15 @@ namespace PhoneB
                 ScreenRectInfo target = MonitorRouter.SelectTargetMonitor(
                     screens, _store.Data.monitor_policy, fgMon, isOtp);
 
-                bool isSmartOverride = _store.Data.monitor_policy == "smart" && isOtp && fgMon != null
-                    && target.DeviceName == fgMon.DeviceName;
+                string key = target.DeviceName ?? "DEFAULT";
+                int stackOffset = 0;
+                offsetByMon.TryGetValue(key, out stackOffset);
 
-                int stackOffset = isSmartOverride ? offsetSmart : offsetSecondary;
-                Point pt = MonitorRouter.ComputePopupLocation(target.WorkingArea, c.Width, c.Height, stackOffset);
+                Point pt = MonitorRouter.ComputePopupLocation(target.WorkingArea, c.Width, c.Height, stackOffset, pos, c.DpiScale);
                 c.Location = pt;
 
-                if (isSmartOverride) offsetSmart += c.Height + 10;
-                else offsetSecondary += c.Height + 10;
+                int gap = Math.Max(8, (int)Math.Round(10 * c.DpiScale));
+                offsetByMon[key] = stackOffset + c.Height + gap;
             }
         }
 

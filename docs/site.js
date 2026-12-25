@@ -23,6 +23,19 @@
       });
     }
 
+    // Interactive 6-theme live card preview switcher
+    const stage = document.getElementById("previewStage");
+    if (stage) {
+      const pills = stage.querySelectorAll(".tpill");
+      pills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const themeId = pill.getAttribute("data-ct") || "fluent_dark";
+          stage.setAttribute("data-card-theme", themeId);
+          pills.forEach((p) => p.classList.toggle("active", p === pill));
+        });
+      });
+    }
+
     // Fetch latest release metadata from GitHub Releases API
     const verEl = document.getElementById("latestVersionBadge");
     if (verEl) {

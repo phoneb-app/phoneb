@@ -23,70 +23,79 @@ namespace PhoneB
         private long _expUnix = 0;
         private string _currentPairCode = "";
 
-        public QrPairForm(BridgeServer server)
+        public QrPairForm(BridgeServer server, PopupTheme theme)
         {
             _server = server;
+            PopupTheme th = theme ?? PopupTheme.Resolve("fluent_dark");
+            ScreenRectInfo primary = MonitorRouter.SelectTargetMonitor(MonitorRouter.GetCurrentScreens(), "primary", null, false);
+            float sc = MonitorRouter.GetMonitorDpiScale(primary);
+            Func<int, int> S = delegate(int px) { return (int)Math.Round(px * sc); };
+            Func<string, float, FontStyle, Font> F = delegate(string fam, float pt, FontStyle st)
+            {
+                return new Font(fam, pt * (96f / 72f) * sc, st, GraphicsUnit.Pixel);
+            };
+
             Text = "PhoneB — QR로 스마트폰 연결";
-            Width = 420;
-            Height = 560;
+            ClientSize = new Size(S(406), S(522));
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(32, 36, 44);
-            ForeColor = Color.FromArgb(244, 246, 250);
-            HandleCreated += delegate { DwmNative.ApplyWin11DarkTitleBar(Handle); };
+            BackColor = th.SurfaceBg;
+            ForeColor = th.TextPrimary;
+            HandleCreated += delegate { DwmNative.ApplyWin11TitleBarTheme(Handle, th.IsLight); };
 
             Label title = new Label();
-            title.Text = "📱 PhoneB QR 페어링";
-            title.SetBounds(20, 14, 370, 26);
-            title.Font = new Font("Malgun Gothic", 12f, FontStyle.Bold);
-            title.ForeColor = Color.FromArgb(56, 189, 248);
+            title.Text = "PhoneB QR 페어링";
+            title.SetBounds(S(20), S(14), S(366), S(26));
+            title.Font = F("Malgun Gothic", 12f, FontStyle.Bold);
+            title.ForeColor = th.SmsAccent;
             Controls.Add(title);
 
             Label desc = new Label();
             desc.Text = "폰의 PhoneB 앱에서 [QR 스캔 연결]을 눌러 스캔하세요.\n같은 집 Wi-Fi 또는 Tailscale Funnel TLS로 자동 연결됩니다.";
-            desc.SetBounds(20, 42, 370, 34);
-            desc.Font = new Font("Malgun Gothic", 8.5f);
-            desc.ForeColor = Color.FromArgb(148, 163, 184);
+            desc.SetBounds(S(20), S(42), S(366), S(36));
+            desc.Font = F("Malgun Gothic", 8.5f, FontStyle.Regular);
+            desc.ForeColor = th.TextSecondary;
             Controls.Add(desc);
 
             _qrBox = new PictureBox();
-            _qrBox.SetBounds(68, 84, 272, 272);
-            _qrBox.SizeMode = PictureBoxSizeMode.CenterImage;
+            _qrBox.SetBounds(S(67), S(84), S(272), S(272));
+            _qrBox.SizeMode = PictureBoxSizeMode.Zoom;
             _qrBox.BackColor = Color.White;
             Controls.Add(_qrBox);
 
             _countdownLbl = new Label();
-            _countdownLbl.SetBounds(20, 364, 370, 22);
+            _countdownLbl.SetBounds(S(20), S(364), S(366), S(22));
             _countdownLbl.TextAlign = ContentAlignment.MiddleCenter;
-            _countdownLbl.Font = new Font("Malgun Gothic", 9.5f, FontStyle.Bold);
-            _countdownLbl.ForeColor = Color.FromArgb(52, 211, 153);
+            _countdownLbl.Font = F("Malgun Gothic", 9.5f, FontStyle.Bold);
+            _countdownLbl.ForeColor = th.OtpAccent;
             Controls.Add(_countdownLbl);
 
             _urlLbl = new Label();
-            _urlLbl.SetBounds(20, 390, 370, 32);
-            _urlLbl.Font = new Font("Consolas", 8f);
-            _urlLbl.ForeColor = Color.FromArgb(148, 163, 184);
+            _urlLbl.SetBounds(S(20), S(390), S(366), S(32));
+            _urlLbl.Font = F("Consolas", 8f, FontStyle.Regular);
+            _urlLbl.ForeColor = th.TextSecondary;
             Controls.Add(_urlLbl);
 
             _manualBox = new TextBox();
-            _manualBox.SetBounds(20, 426, 364, 24);
+            _manualBox.SetBounds(S(20), S(426), S(366), S(24));
             _manualBox.ReadOnly = true;
-            _manualBox.BackColor = Color.FromArgb(30, 41, 59);
-            _manualBox.ForeColor = Color.FromArgb(226, 232, 240);
+            _manualBox.BackColor = th.SecondaryBtn;
+            _manualBox.ForeColor = th.TextPrimary;
             _manualBox.BorderStyle = BorderStyle.FixedSingle;
-            _manualBox.Font = new Font("Consolas", 8.5f);
+            _manualBox.Font = F("Consolas", 8.5f, FontStyle.Regular);
             Controls.Add(_manualBox);
 
             Button copyBtn = new Button();
             copyBtn.Text = "수동 연결 정보 복사";
-            copyBtn.SetBounds(20, 462, 176, 36);
+            copyBtn.SetBounds(S(20), S(464), S(176), S(36));
             copyBtn.FlatStyle = FlatStyle.Flat;
-            copyBtn.FlatAppearance.BorderSize = 0;
-            copyBtn.BackColor = Color.FromArgb(30, 41, 59);
-            copyBtn.ForeColor = Color.White;
-            copyBtn.Font = new Font("Malgun Gothic", 9f, FontStyle.Bold);
+            copyBtn.FlatAppearance.BorderSize = 1;
+            copyBtn.FlatAppearance.BorderColor = th.SecondaryBorder;
+            copyBtn.BackColor = th.SecondaryBtn;
+            copyBtn.ForeColor = th.TextPrimary;
+            copyBtn.Font = F("Malgun Gothic", 9f, FontStyle.Bold);
             copyBtn.Click += delegate
             {
                 if (!string.IsNullOrEmpty(_manualBox.Text))
@@ -97,13 +106,13 @@ namespace PhoneB
             Controls.Add(copyBtn);
 
             Button refreshBtn = new Button();
-            refreshBtn.Text = "🔄 QR 재발급";
-            refreshBtn.SetBounds(208, 462, 176, 36);
+            refreshBtn.Text = "QR 재발급";
+            refreshBtn.SetBounds(S(210), S(464), S(176), S(36));
             refreshBtn.FlatStyle = FlatStyle.Flat;
             refreshBtn.FlatAppearance.BorderSize = 0;
-            refreshBtn.BackColor = Color.FromArgb(14, 165, 233);
-            refreshBtn.ForeColor = Color.White;
-            refreshBtn.Font = new Font("Malgun Gothic", 9f, FontStyle.Bold);
+            refreshBtn.BackColor = th.UpdateBtnBg;
+            refreshBtn.ForeColor = th.UpdateBtnFg;
+            refreshBtn.Font = F("Malgun Gothic", 9f, FontStyle.Bold);
             refreshBtn.Click += delegate
             {
                 copyBtn.Text = "수동 연결 정보 복사";
@@ -118,13 +127,13 @@ namespace PhoneB
                 long rem = _expUnix - CryptoUtil.UnixTimeSeconds();
                 if (rem <= 0)
                 {
-                    _countdownLbl.Text = "⏱ 만료됨 — [QR 재발급]을 눌러주세요";
-                    _countdownLbl.ForeColor = Color.FromArgb(251, 113, 133);
+                    _countdownLbl.Text = "만료됨 — [QR 재발급]을 눌러주세요";
+                    _countdownLbl.ForeColor = th.CallAccent;
                 }
                 else
                 {
                     _countdownLbl.Text = string.Format("유효 시간: {0}초 (1회용 보안 코드)", rem);
-                    _countdownLbl.ForeColor = Color.FromArgb(52, 211, 153);
+                    _countdownLbl.ForeColor = th.OtpAccent;
                 }
             };
 
@@ -171,6 +180,12 @@ namespace PhoneB
         private ToolStripMenuItem _miMonSecondary;
         private ToolStripMenuItem _miMonPrimary;
         private ToolStripMenuItem _miMonSmart;
+        private ToolStripMenuItem _miPosBR;
+        private ToolStripMenuItem _miPosTR;
+        private ToolStripMenuItem _miPosTL;
+        private ToolStripMenuItem _miPosBL;
+        private readonly Dictionary<string, ToolStripMenuItem> _miThemes = new Dictionary<string, ToolStripMenuItem>();
+        private ToolStripMenuItem _miFullscreenQuiet;
         private ToolStripMenuItem _miOtpCopy;
         private ToolStripMenuItem _miOtpModePopup;
         private ToolStripMenuItem _miOtpModeCountdown;
@@ -185,7 +200,7 @@ namespace PhoneB
 
         private readonly Dictionary<string, long> _otpDedup = new Dictionary<string, long>();
 
-        public TrayHost(ConfigStore store, bool headless, bool enableTestApi)
+        public TrayHost(ConfigStore store, bool headless, bool enableTestApi, bool firstRun)
         {
             _store = store;
             _headless = headless;
@@ -209,6 +224,27 @@ namespace PhoneB
                 _trayIcon.DoubleClick += delegate { OpenQrDialog(); };
                 _trayIcon.Visible = true;
                 RefreshMenuChecks();
+
+                if (firstRun)
+                {
+                    System.Windows.Forms.Timer welcomeT = new System.Windows.Forms.Timer();
+                    welcomeT.Interval = 500;
+                    welcomeT.Tick += delegate
+                    {
+                        welcomeT.Stop();
+                        welcomeT.Dispose();
+                        _popups.ShowPopup(new PopupPayload
+                        {
+                            Kind = PopupKind.Welcome,
+                            Subtitle = "PhoneB v" + AppMeta.Version + " 시작됨",
+                            Title = "우측 하단 트레이에서 실행 중입니다",
+                            Body = "아래 버튼을 눌러 QR 코드로 스마트폰을 바로 연결해 보세요.",
+                            BypassFullscreenQuiet = true,
+                            AutoCloseMs = 15000
+                        });
+                    };
+                    welcomeT.Start();
+                }
 
                 if (_store.Data.auto_check_updates)
                 {
@@ -425,11 +461,17 @@ namespace PhoneB
                                 Subtitle = "PhoneB 업데이트",
                                 Title = "자동 업데이트 실패",
                                 Body = msg,
+                                BypassFullscreenQuiet = true,
                                 AutoCloseMs = 5000
                             });
                         }
                     });
                 });
+            };
+
+            _popups.OnOpenQrRequested += delegate
+            {
+                OpenQrDialog();
             };
         }
 
@@ -948,11 +990,48 @@ namespace PhoneB
             });
             menu.Items.Add(new ToolStripSeparator());
 
-            ToolStripMenuItem monMenu = new ToolStripMenuItem("🖥️ 팝업 모니터 선택");
-            _miMonSecondary = new ToolStripMenuItem("보조모니터 고정 (기본)", null, delegate { SetMonitorPolicy("secondary"); });
-            _miMonPrimary = new ToolStripMenuItem("주모니터", null, delegate { SetMonitorPolicy("primary"); });
+            ToolStripMenuItem themeMenu = new ToolStripMenuItem("🎨 UI 테마");
+            _miThemes.Clear();
+            for (int ti = 0; ti < PopupTheme.ThemeOrder.Length; ti++)
+            {
+                string themeId = PopupTheme.ThemeOrder[ti];
+                PopupTheme th = PopupTheme.Resolve(themeId);
+                string capturedId = themeId;
+                string capturedName = th.DisplayName;
+                ToolStripMenuItem item = new ToolStripMenuItem(capturedName, null, delegate
+                {
+                    SetUiTheme(capturedId, capturedName);
+                });
+                _miThemes[capturedId] = item;
+                themeMenu.DropDownItems.Add(item);
+            }
+            menu.Items.Add(themeMenu);
+
+            ToolStripMenuItem monMenu = new ToolStripMenuItem("🖥️ 팝업 모니터 · 위치");
+            _miMonSecondary = new ToolStripMenuItem("자동 (듀얼: 보조모니터 / 싱글: 주모니터)", null, delegate { SetMonitorPolicy("secondary"); });
+            _miMonPrimary = new ToolStripMenuItem("주모니터 고정", null, delegate { SetMonitorPolicy("primary"); });
             _miMonSmart = new ToolStripMenuItem("OTP만 활성 모니터, 나머지 보조모니터", null, delegate { SetMonitorPolicy("smart"); });
-            monMenu.DropDownItems.AddRange(new ToolStripItem[] { _miMonSecondary, _miMonPrimary, _miMonSmart });
+
+            _miPosBR = new ToolStripMenuItem("위치: 우측 하단 (기본)", null, delegate { SetPopupPosition("bottom_right"); });
+            _miPosTR = new ToolStripMenuItem("위치: 우측 상단", null, delegate { SetPopupPosition("top_right"); });
+            _miPosTL = new ToolStripMenuItem("위치: 좌측 상단", null, delegate { SetPopupPosition("top_left"); });
+            _miPosBL = new ToolStripMenuItem("위치: 좌측 하단", null, delegate { SetPopupPosition("bottom_left"); });
+
+            _miFullscreenQuiet = new ToolStripMenuItem("🎮 전체화면 게임·영상 중 일반 알림 자동 숨기기 (OTP·전화 유지)", null, delegate
+            {
+                _store.Data.fullscreen_quiet_mode = !_store.Data.fullscreen_quiet_mode;
+                _store.Save();
+                RefreshMenuChecks();
+            });
+
+            monMenu.DropDownItems.AddRange(new ToolStripItem[]
+            {
+                _miMonSecondary, _miMonPrimary, _miMonSmart,
+                new ToolStripSeparator(),
+                _miPosBR, _miPosTR, _miPosTL, _miPosBL,
+                new ToolStripSeparator(),
+                _miFullscreenQuiet
+            });
             menu.Items.Add(monMenu);
 
             ToolStripMenuItem otpMenu = new ToolStripMenuItem("🔐 OTP 자동복사·자동입력 설정");
@@ -1088,6 +1167,7 @@ namespace PhoneB
                     Title = "홍길동",
                     Body = "지금 자리 있어? 끝나고 잠깐 연락줘!",
                     CanReply = false,
+                    BypassFullscreenQuiet = true,
                     AutoCloseMs = 8000
                 });
             });
@@ -1100,6 +1180,7 @@ namespace PhoneB
                     Subtitle = "쿠팡",
                     Title = "배송 완료",
                     Body = "주문하신 상품이 문 앞에 배송되었습니다.",
+                    BypassFullscreenQuiet = true,
                     AutoCloseMs = 4000
                 });
             });
@@ -1159,6 +1240,41 @@ namespace PhoneB
             _store.Data.monitor_policy = policy;
             _store.Save();
             RefreshMenuChecks();
+            _popups.RefreshLayout();
+        }
+
+        private void SetPopupPosition(string pos)
+        {
+            _store.Data.popup_position = pos;
+            _store.Save();
+            RefreshMenuChecks();
+            _popups.RefreshLayout();
+            _popups.ShowPopup(new PopupPayload
+            {
+                Kind = PopupKind.App,
+                Subtitle = "PhoneB",
+                Title = "팝업 위치 변경됨",
+                Body = "이제 알림이 이 위치에 표시됩니다.",
+                BypassFullscreenQuiet = true,
+                AutoCloseMs = 3000
+            });
+        }
+
+        private void SetUiTheme(string themeId, string displayName)
+        {
+            _store.Data.ui_theme = themeId;
+            _store.Save();
+            RefreshMenuChecks();
+            _popups.ShowPopup(new PopupPayload
+            {
+                Kind = PopupKind.Otp,
+                Id = "theme-preview",
+                Title = "테마 미리보기 · " + displayName,
+                OtpCode = "482910",
+                Body = "새 UI 테마가 즉시 적용되었습니다.",
+                BypassFullscreenQuiet = true,
+                AutoCloseMs = 5000
+            });
         }
 
         private void RefreshMenuChecks()
@@ -1167,6 +1283,20 @@ namespace PhoneB
             _miMonSecondary.Checked = _store.Data.monitor_policy == "secondary";
             _miMonPrimary.Checked = _store.Data.monitor_policy == "primary";
             _miMonSmart.Checked = _store.Data.monitor_policy == "smart";
+
+            string pos = (_store.Data.popup_position ?? "bottom_right").ToLowerInvariant();
+            _miPosBR.Checked = pos != "top_right" && pos != "top_left" && pos != "bottom_left";
+            _miPosTR.Checked = pos == "top_right";
+            _miPosTL.Checked = pos == "top_left";
+            _miPosBL.Checked = pos == "bottom_left";
+            _miFullscreenQuiet.Checked = _store.Data.fullscreen_quiet_mode;
+
+            string curTheme = PopupTheme.Resolve(_store.Data.ui_theme).Id;
+            foreach (KeyValuePair<string, ToolStripMenuItem> kv in _miThemes)
+            {
+                kv.Value.Checked = string.Equals(kv.Key, curTheme, StringComparison.OrdinalIgnoreCase);
+            }
+
             _miOtpCopy.Checked = _store.Data.otp_auto_copy;
             _miOtpModePopup.Checked = _store.Data.otp_auto_type_mode != "countdown_3s";
             _miOtpModeCountdown.Checked = _store.Data.otp_auto_type_mode == "countdown_3s";
@@ -1228,7 +1358,7 @@ namespace PhoneB
                 _activeQrForm.BringToFront();
                 return;
             }
-            _activeQrForm = new QrPairForm(_server);
+            _activeQrForm = new QrPairForm(_server, PopupTheme.Resolve(_store.Data.ui_theme));
             _activeQrForm.Show();
         }
 
@@ -1318,11 +1448,9 @@ namespace PhoneB
             }
 
             string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-            string rootDir = Path.GetFullPath(Path.Combine(exeDir, ".."));
-            string defaultCfgPath = File.Exists(Path.Combine(exeDir, "config.json"))
-                ? Path.Combine(exeDir, "config.json")
-                : Path.Combine(exeDir, "config.json");
+            string defaultCfgPath = Path.Combine(exeDir, "config.json");
             string configPath = string.IsNullOrEmpty(customConfig) ? defaultCfgPath : customConfig;
+            bool isFirstRun = !File.Exists(configPath) && !replace;
 
             SafeLog.Init(Path.GetDirectoryName(configPath));
 
@@ -1353,7 +1481,7 @@ namespace PhoneB
                 }
 
                 SafeLog.Info("PhoneB starting on port " + store.Data.port + (headless ? " (headless)" : ""));
-                using (TrayHost host = new TrayHost(store, headless, enableTestApi))
+                using (TrayHost host = new TrayHost(store, headless, enableTestApi, isFirstRun))
                 {
                     Application.Run(host);
                 }
@@ -1428,6 +1556,18 @@ namespace PhoneB
             ScreenRectInfo r4 = MonitorRouter.SelectTargetMonitor(dual, "smart", primary, true);
             ScreenRectInfo r5 = MonitorRouter.SelectTargetMonitor(dual, "smart", primary, false);
 
+            // Single-monitor 150% DPI laptop simulation (1920x1080 physical, 150% scale)
+            Rectangle laptopWork = new Rectangle(0, 0, 1920, 1020);
+            Point pTopRight = MonitorRouter.ComputePopupLocation(laptopWork, 540, 228, 0, "top_right", 1.5f);
+            Point pTopLeft = MonitorRouter.ComputePopupLocation(laptopWork, 540, 228, 0, "top_left", 1.5f);
+            Point pBottomLeft = MonitorRouter.ComputePopupLocation(laptopWork, 540, 228, 0, "bottom_left", 1.5f);
+
+            List<string> themeIds = new List<string>();
+            for (int i = 0; i < PopupTheme.ThemeOrder.Length; i++)
+            {
+                themeIds.Add(PopupTheme.Resolve(PopupTheme.ThemeOrder[i]).Id);
+            }
+
             Dictionary<string, object> res = new Dictionary<string, object>();
             res["dual_secondary_device"] = r1.DeviceName;
             res["dual_secondary_x"] = p1.X;
@@ -1438,6 +1578,10 @@ namespace PhoneB
             res["primary_policy_device"] = r3.DeviceName;
             res["smart_otp_device"] = r4.DeviceName;
             res["smart_non_otp_device"] = r5.DeviceName;
+            res["single_150_top_right"] = pTopRight.X + "," + pTopRight.Y;
+            res["single_150_top_left"] = pTopLeft.X + "," + pTopLeft.Y;
+            res["single_150_bottom_left"] = pBottomLeft.X + "," + pBottomLeft.Y;
+            res["themes"] = themeIds;
             using (StreamWriter sw = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
             {
                 sw.Write(ConfigStore.CreateSerializer().Serialize(res));
