@@ -3,103 +3,168 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>PhoneB — Windows에서 쓰는 초경량 갤럭시 브리지</title>
-  <meta name="description" content="인증번호 자동입력, 무포커스 수신 전화·알림, 양방향 20MB 사진 전송까지. 유휴 CPU 0% · RAM 25MB 초경량 Windows ↔ Android 연속성 앱." />
+  <title>PhoneB — 스마트폰과 Windows 사이, 가장 가벼운 연결</title>
+  <meta name="description" content="한국형 인증번호(OTP) 자동입력, 무포커스 수신 전화·알림, 6종 Windows 11 UI 테마, 양방향 20MB 사진 전송. 유휴 CPU 0% · RAM 25MB 초경량 연속성 브리지." />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="style.css" />
   <script src="site.js"></script>
 </head>
 <body>
   <header>
     <div class="w nav-inner">
-      <a class="brand" href="./"><img src="icon.svg" alt="" />PhoneB</a>
+      <a class="brand" href="./">
+        <img src="icon.svg" alt="PhoneB" />
+        <span>PhoneB</span>
+      </a>
       <nav>
-        <a href="#features">기능</a>
-        <a href="#download">다운로드</a>
+        <a href="#features" class="hide-sm">기능</a>
+        <a href="#quickstart" class="hide-sm">시작하기</a>
         <a href="guide.html">3분 설치법</a>
         <a href="https://github.com/phoneb-app/phoneb" target="_blank" rel="noopener">GitHub</a>
-        <button id="themeToggle" class="theme-btn" aria-label="테마 전환">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="사이트 테마 전환"></button>
       </nav>
     </div>
   </header>
 
   <main>
     <section class="hero" id="download">
+      <div class="hero-bg" aria-hidden="true"></div>
       <div class="w">
-        <div class="pill"><span class="dot"></span><span id="latestVersionBadge">최신 버전 v1.1.1 · 무료 오픈소스</span></div>
-        <h1>폰을 들지 않고,<br />Windows에서 바로 쓰는 갤럭시</h1>
+        <a class="pill" href="https://github.com/phoneb-app/phoneb/releases/latest" target="_blank" rel="noopener">
+          <span class="dot"></span>
+          <span class="ver" id="latestVersionBadge">v1.1.1</span>
+          <span class="sep">·</span>
+          <span>무료 오픈소스 · 자동 업데이트 지원</span>
+        </a>
+
+        <h1>스마트폰과 Windows 사이,<br /><span class="grad">가장 가벼운 연결.</span></h1>
         <p class="lead">
-          인증번호(OTP) 자동입력, 게임 방해 없는 무포커스 알림·전화 제어, 양방향 고화질 사진 전송까지.<br />
-          유휴 CPU 0% · RAM 25MB 순수 네이티브 초경량 연속성 브리지입니다.
+          한국형 인증번호 자동입력, 게임 방해 없는 무포커스 전화·알림, 양방향 고화질 사진 전송까지.<br />
+          유휴 CPU 0% · RAM 25MB 순수 네이티브로 만든 초경량 연속성 브리지입니다.
         </p>
 
         <div class="cta-row">
           <a class="btn primary" href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB-Windows.zip">
-            ⬇ Windows용 받기 (.zip)
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.8 4.2L21 3V11.5H11.8V4.2ZM3 12.7H10.5V19.6L3 18.5V12.7ZM11.8 12.7H21V21L11.8 19.8V12.7Z"/></svg>
+            <span>Windows 다운로드</span>
+            <span class="tag">.zip</span>
           </a>
           <a class="btn" href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB.apk">
-            📱 Android 앱 받기 (.apk · 4.4MB)
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>
+            <span>Android 앱 받기</span>
+            <span class="tag">4.4MB</span>
           </a>
-          <a class="btn" href="guide.html">
-            📖 3분 설치 가이드
+          <a class="btn ghost" href="guide.html">
+            <span>3분 설치 가이드</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
           </a>
         </div>
-        <p class="sub-meta">Windows 10/11 (64-bit) · Android 10~16 (갤럭시 완벽 지원) · 자동 업데이트 지원</p>
-        <p class="sub-meta" id="latestReleaseNote" style="margin-top:4px;"></p>
 
-        <div class="stage" id="previewStage" data-card-theme="fluent_dark" aria-label="PhoneB Windows 11 알림 미리보기">
-          <div class="stage-bar">
-            <span>Windows 11 무포커스 알림 카드 · 싱글/듀얼 모니터 자동 대응 · 6종 UI 테마</span>
-            <span>CPU 0.0% · RAM 25 MB · VRAM 0 MB</span>
+        <div class="sub-meta">
+          <span>Windows 10 / 11 (64-bit)</span>
+          <span>·</span>
+          <span>Android 10 ~ 16 (갤럭시 완벽 지원)</span>
+          <span>·</span>
+          <span>싱글 / 듀얼 모니터 자동 최적화</span>
+        </div>
+        <p class="release-note" id="latestReleaseNote"></p>
+
+        <!-- Interactive Desktop Showcase -->
+        <div class="showcase-wrap">
+          <div class="theme-bar">
+            <span class="theme-bar-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h1a2 2 0 0 0 2-2 9 9 0 0 0-7-11Z"/></svg>
+              PC 팝업 UI 테마 6종 미리보기
+            </span>
+            <div class="theme-pills" role="tablist" aria-label="PC 팝업 테마 선택">
+              <button type="button" class="tpill active" data-ct="fluent_dark"><span class="sw" style="background:#20242c;"></span>Win11 다크</button>
+              <button type="button" class="tpill" data-ct="fluent_light"><span class="sw" style="background:#fafbfd;"></span>Win11 라이트</button>
+              <button type="button" class="tpill" data-ct="midnight_oled"><span class="sw" style="background:#0b0d12;"></span>OLED 블랙</button>
+              <button type="button" class="tpill" data-ct="nord_slate"><span class="sw" style="background:#2e3440;"></span>노르드</button>
+              <button type="button" class="tpill" data-ct="rose_mocha"><span class="sw" style="background:#1e1e2e;box-shadow:inset 0 0 0 2px #f38ba8;"></span>로즈 모카</button>
+              <button type="button" class="tpill" data-ct="warm_ivory"><span class="sw" style="background:#fbf8f3;"></span>웜 아이보리</button>
+            </div>
           </div>
-          <div class="theme-pills" role="tablist" aria-label="PC 팝업 테마 미리보기">
-            <button type="button" class="tpill active" data-ct="fluent_dark">🌑 Win11 다크</button>
-            <button type="button" class="tpill" data-ct="fluent_light">☀️ Win11 라이트</button>
-            <button type="button" class="tpill" data-ct="midnight_oled">🖤 OLED 블랙</button>
-            <button type="button" class="tpill" data-ct="nord_slate">❄️ 노르드</button>
-            <button type="button" class="tpill" data-ct="rose_mocha">🌸 로즈 모카</button>
-            <button type="button" class="tpill" data-ct="warm_ivory">☕ 웜 아이보리</button>
-          </div>
-          <div class="stage-grid">
-            <div class="mock-card">
-              <div class="mock-hdr hdr-otp">
-                <span class="mock-badge badge-otp">🔐</span>
-                인증번호 · 네이버
-              </div>
-              <div class="mock-otp">482910</div>
-              <div class="mock-sub">클립보드 자동복사 · 20초 뒤 이전 클립보드 안전 복구</div>
-              <div class="mock-btns">
-                <div class="mock-btn green">자동 입력</div>
-                <div class="mock-btn">복사</div>
-                <div class="mock-btn">닫기</div>
+
+          <div class="stage" id="previewStage" data-card-theme="fluent_dark" aria-label="PhoneB Windows 11 알림 카드 미리보기">
+            <div class="stage-body">
+              <div class="stage-grid">
+                <div class="mock-card">
+                  <div class="mock-hdr hdr-otp">
+                    <span class="mock-badge badge-otp">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                    </span>
+                    <span>인증번호 · 네이버</span>
+                    <span class="mock-x">✕</span>
+                  </div>
+                  <div class="mock-otp">482910</div>
+                  <div class="mock-sub">클립보드 자동복사 · 20초 뒤 이전 클립보드 안전 복구</div>
+                  <div class="mock-btns">
+                    <button type="button" class="mock-btn green" data-demo-btn="입력됨 ✓">자동 입력</button>
+                    <button type="button" class="mock-btn" data-demo-btn="복사됨 ✓">복사</button>
+                    <button type="button" class="mock-btn">닫기</button>
+                  </div>
+                  <div class="mock-prog otp"><span></span></div>
+                </div>
+
+                <div class="mock-card">
+                  <div class="mock-hdr hdr-file">
+                    <span class="mock-badge badge-file">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>
+                    </span>
+                    <span>폰 사진 수신 · 3.2 MB</span>
+                    <span class="mock-x">✕</span>
+                  </div>
+                  <div class="mock-file-row">
+                    <div class="mock-thumb" aria-hidden="true"></div>
+                    <div>
+                      <div class="mock-title">20261225_photo.jpg</div>
+                      <div class="mock-sub">다운로드 저장 · Ctrl+V 복사됨</div>
+                    </div>
+                  </div>
+                  <div class="mock-btns">
+                    <button type="button" class="mock-btn indigo" data-demo-btn="열기 ✓">바로 보기</button>
+                    <button type="button" class="mock-btn" data-demo-btn="복사됨 ✓">이미지 복사</button>
+                    <button type="button" class="mock-btn">폴더</button>
+                  </div>
+                  <div class="mock-prog file"><span></span></div>
+                </div>
+
+                <div class="mock-card">
+                  <div class="mock-hdr hdr-call">
+                    <span class="mock-badge badge-call">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    </span>
+                    <span>수신 전화 · 벨 울리는 중</span>
+                    <span class="mock-x">✕</span>
+                  </div>
+                  <div class="mock-call">홍길동</div>
+                  <div class="mock-sub mono">010-1234-5678</div>
+                  <div class="mock-btns">
+                    <button type="button" class="mock-btn" data-demo-btn="무음됨">벨 무음</button>
+                    <button type="button" class="mock-btn rose" data-demo-btn="거절됨">거절</button>
+                    <button type="button" class="mock-btn" data-demo-btn="전송됨">문자 회신</button>
+                  </div>
+                  <div class="mock-prog call"><span></span></div>
+                </div>
               </div>
             </div>
 
-            <div class="mock-card">
-              <div class="mock-hdr hdr-file">
-                <span class="mock-badge badge-file">🖼️</span>
-                폰 사진 수신 · 3.2 MB
+            <div class="stage-taskbar">
+              <div class="tb-left">
+                <span class="tb-win" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>Windows 11 무포커스 오버레이</span>
               </div>
-              <div class="mock-title">20261225_photo.jpg</div>
-              <div class="mock-sub">다운로드 폴더 저장 · Ctrl+V 바로 붙여넣기 가능</div>
-              <div class="mock-btns">
-                <div class="mock-btn indigo">바로 보기</div>
-                <div class="mock-btn">이미지 복사</div>
-                <div class="mock-btn">폴더</div>
+              <div class="tb-telemetry">
+                <span>CPU <strong>0.0%</strong></span>
+                <span>RAM <strong>25 MB</strong></span>
+                <span>VRAM <strong>0 MB</strong></span>
               </div>
-            </div>
-
-            <div class="mock-card">
-              <div class="mock-hdr hdr-call">
-                <span class="mock-badge badge-call">📞</span>
-                수신 전화 · 벨 울리는 중
-              </div>
-              <div class="mock-call">홍길동</div>
-              <div class="mock-sub">010-1234-5678</div>
-              <div class="mock-btns">
-                <div class="mock-btn">벨 무음</div>
-                <div class="mock-btn rose">거절</div>
-                <div class="mock-btn">문자 회신</div>
+              <div class="tb-tray">
+                <span class="tb-tray-chip"><span class="led"></span>PhoneB 연결됨</span>
+                <span class="mono">21:05</span>
               </div>
             </div>
           </div>
@@ -107,57 +172,167 @@
       </div>
     </section>
 
+    <!-- Modern Asymmetric Bento Grid -->
     <section class="section" id="features">
       <div class="w">
-        <h2>무거운 연동 앱 대신, 꼭 필요한 것만 완벽하게</h2>
-        <p class="desc">한국 사이트와 갤럭시 실사용 환경의 불편함을 하나씩 직접 해결했습니다.</p>
+        <div class="eyebrow">Features</div>
+        <h2>무거운 연동 앱 대신,<br />매일 쓰는 핵심만 완벽하게.</h2>
+        <p class="desc">한국 웹사이트 인증부터 갤럭시 실사용 불편함까지, 실제로 겪은 문제를 하나씩 정교하게 다듬었습니다.</p>
 
-        <div class="grid-3">
-          <div class="feat">
-            <div class="feat-icon">🔐</div>
-            <h3>한국형 OTP 정밀 파싱 & 자동입력</h3>
-            <p>SMS·카톡 알림톡·PASS·토스·은행 인증번호를 정확히 추출합니다. Android 15 알림 숨김을 우회하며 크롬/웨일 인증칸(6칸 분리 박스 포함)에 원클릭 자동입력됩니다.</p>
+        <div class="bento">
+          <!-- Wide OTP Card -->
+          <div class="bcard span-4">
+            <div class="bicon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </div>
+            <h3>한국형 인증번호(OTP) 정밀 파싱 & 자동입력</h3>
+            <p>
+              Android 15/16의 민감 알림 숨김을 깔끔하게 우회해 SMS·카카오 알림톡·PASS·토스·은행 인증번호를 즉시 추출합니다.
+              크롬·웨일 인증칸(6칸 분리 입력 박스 포함)에 1클릭 자동입력되고, 20초 뒤 이전 PC 클립보드도 안전하게 복구됩니다.
+            </p>
+            <div class="otp-visual">
+              <div class="otp-boxes" aria-hidden="true">
+                <span>4</span><span>8</span><span>2</span><span>9</span><span>1</span><span>0</span>
+              </div>
+              <div class="chip-tags">
+                <span>SMS</span>
+                <span>알림톡</span>
+                <span>PASS</span>
+                <span>토스</span>
+                <span>6칸 박스 지원</span>
+              </div>
+            </div>
           </div>
-          <div class="feat">
-            <div class="feat-icon">🖼️</div>
-            <h3>양방향 20MB · 다중 사진 전송</h3>
-            <p>폰에서 공유하면 PC 다운로드 폴더 저장 + 클립보드 자동 복사(Ctrl+V). PC에서 <code>Win+Shift+S</code> 캡처 후 <code>Ctrl+Alt+C</code>만 누르면 폰 갤러리로 바로 저장됩니다.</p>
+
+          <!-- Zero-Idle Metric Card -->
+          <div class="bcard">
+            <div class="bicon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <h3>체감 제로 · 순수 네이티브</h3>
+            <p>Electron·Python 없이 순수 C# 단일 실행 파일로 제작해 게임을 켜도 리소스를 쓰지 않습니다.</p>
+            <div class="metric-grid">
+              <div class="metric"><strong>0.0%</strong><span>유휴 CPU</span></div>
+              <div class="metric"><strong>25 MB</strong><span>상주 RAM</span></div>
+              <div class="metric"><strong>0 MB</strong><span>GPU VRAM</span></div>
+              <div class="metric"><strong>4.4 MB</strong><span>경량 APK</span></div>
+            </div>
           </div>
-          <div class="feat">
-            <div class="feat-icon">🖥️</div>
-            <h3>싱글·듀얼 모니터 완벽 대응 & 6종 UI 테마</h3>
-            <p><code>WS_EX_NOACTIVATE</code>로 게임 포커스를 절대 뺏지 않습니다. 모니터 1대에서도 전체화면 게임·영상 중 일반 알림 자동 억제, 4개 모서리 위치 선택, 노트북 HiDPI(125~200%) 자동 스케일링과 6종 네이티브 테마를 지원합니다.</p>
+
+          <!-- Photo Transfer Card -->
+          <div class="bcard span-3">
+            <div class="bicon indigo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg>
+            </div>
+            <h3>양방향 20MB · 다중 고화질 사진 전송</h3>
+            <p>
+              폰 갤러리에서 공유하면 PC 다운로드 폴더 저장과 동시에 클립보드에 자동 복사돼 바로 붙여넣을 수 있습니다.
+              반대로 PC 캡처나 사진 복사 후 단축키 한 번이면 삼성 갤러리 <code>PhoneB</code> 앨범으로 즉시 전송됩니다.
+            </p>
+            <div class="kbd-flow">
+              <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>
+              <span class="arr">→</span>
+              <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>
+              <span class="arr">→</span>
+              <span>폰 갤러리 즉시 저장</span>
+            </div>
           </div>
-          <div class="feat">
-            <div class="feat-icon">📞</div>
-            <h3>수신 전화 제어 & 똑똑한 알림 필터</h3>
-            <p>PC에서 바로 벨소리 무음·거절·문자 회신이 가능합니다. PC 카톡 사용자를 위해 카카오톡 일반 알림은 기본 숨김 처리하고, 알림톡 OTP만 통과시킵니다.</p>
+
+          <!-- Single & Dual Monitor Card -->
+          <div class="bcard span-3">
+            <div class="bicon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            </div>
+            <h3>모니터 1대도, 듀얼모니터도 완벽하게</h3>
+            <p>
+              <code>WS_EX_NOACTIVATE</code> 적용으로 전체화면·보더리스 게임 포커스를 절대 뺏지 않습니다.
+              모니터 1대에서는 전체화면 게임·영상 시청 중 일반 알림을 자동 숨김 처리하며, 4개 모서리 위치와 125~200% 노트북 HiDPI를 자동 지원합니다.
+            </p>
+            <div class="kbd-flow">
+              <span>전체화면 자동 억제</span>
+              <span class="arr">·</span>
+              <span>4개 모서리</span>
+              <span class="arr">·</span>
+              <span>6종 UI 테마</span>
+            </div>
           </div>
-          <div class="feat">
-            <div class="feat-icon">🛡️</div>
+
+          <!-- Call & Filter Card -->
+          <div class="bcard">
+            <div class="bicon rose">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </div>
+            <h3>전화 제어 & 똑똑한 필터</h3>
+            <p>PC에서 바로 벨소리 무음·거절·문자 회신이 가능합니다. 카카오톡 일반 잡담 알림은 기본 숨김 처리하고 알림톡 OTP만 통과시킵니다.</p>
+          </div>
+
+          <!-- Security Card -->
+          <div class="bcard">
+            <div class="bicon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
             <h3>공인 IP 비노출 · 5중 보안</h3>
-            <p>외부 서버를 거치지 않는 1:1 직접 통신. 60초 1회용 QR 페어링, 256비트 HMAC-SHA256 서명, 집 Wi-Fi 직결 및 외부 5G(Tailscale Funnel · 유니콘 VPN 공존)를 지원합니다.</p>
+            <p>외부 중계 서버 없는 1:1 직접 통신. 60초 1회용 QR 페어링, 256비트 HMAC 서명, 집 Wi-Fi 직결 및 Tailscale Funnel(유니콘 VPN 공존)을 지원합니다.</p>
           </div>
-          <div class="feat">
-            <div class="feat-icon">⚡</div>
-            <h3>자동 업데이트 지원</h3>
-            <p>PC는 새 버전 출시 시 트레이 팝업에서 1클릭 자동 업데이트, Android 앱도 상단 배너로 새 버전을 바로 안내해 항상 최신 기능을 유지할 수 있습니다.</p>
+
+          <!-- Auto Update & Startup Card -->
+          <div class="bcard">
+            <div class="bicon indigo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </div>
+            <h3>1클릭 자동 업데이트 & 시작 실행</h3>
+            <p>트레이에서 원클릭으로 윈도우 자동 실행을 켜고 끌 수 있으며, 새 버전이 나오면 SHA-256 검증 후 자동으로 교체·재실행됩니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clean 3-Step Quickstart -->
+    <section class="section" id="quickstart" style="padding-top:16px;">
+      <div class="w">
+        <div class="eyebrow">Quick Start</div>
+        <h2>설치는 딱 3분이면 충분합니다.</h2>
+        <p class="desc">최초 1회만 연결해 두면 다음부터는 PC를 켤 때 자동으로 이어집니다.</p>
+
+        <div class="flow-grid">
+          <div class="flow-item">
+            <div class="flow-num">STEP 01</div>
+            <h3>Windows 실행</h3>
+            <p><code>PhoneB-Windows.zip</code>을 풀고 <code>Allow_WiFi_Firewall.bat</code> 1회 실행 후 <code>PhoneB.exe</code>를 켭니다.</p>
+          </div>
+          <div class="flow-item">
+            <div class="flow-num">STEP 02</div>
+            <h3>Android 설치 & QR 스캔</h3>
+            <p>폰에 <code>PhoneB.apk</code>를 설치하고 PC 화면에 뜬 QR 코드를 스캔하면 1초 만에 연결됩니다.</p>
+          </div>
+          <div class="flow-item">
+            <div class="flow-num">STEP 03</div>
+            <h3>테마 & 자동 실행 선택</h3>
+            <p>트레이 우클릭에서 원하는 UI 테마 6종과 윈도우 시작 시 자동 실행을 1클릭으로 켜세요.</p>
           </div>
         </div>
 
-        <div class="stats">
-          <div class="stat"><strong>0.0%</strong><span>PC 유휴 CPU 점유</span></div>
-          <div class="stat"><strong>~25 MB</strong><span>PC 상주 RAM (순수 C#)</span></div>
-          <div class="stat"><strong>0 MB</strong><span>PC GPU / VRAM 점유</span></div>
-          <div class="stat"><strong>4.4 MB</strong><span>Android APK 초경량</span></div>
+        <div class="cta-band">
+          <h2>지금 바로 가볍게 시작해 보세요</h2>
+          <p>자세한 권한 설정(Android 15/16 · 크롬/웨일 확장 · 5G 외부 연결)은 3분 가이드에 모두 정리되어 있습니다.</p>
+          <div class="cta-row" style="margin-bottom:0;">
+            <a class="btn primary" href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB-Windows.zip">Windows 다운로드</a>
+            <a class="btn" href="https://github.com/phoneb-app/phoneb/releases/latest/download/PhoneB.apk">Android APK 받기</a>
+            <a class="btn" href="guide.html">3분 설치 가이드 보기 →</a>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="w">
-      PhoneB · 개인 오픈소스 프로젝트 · <a href="guide.html" style="text-decoration:underline;">설치 가이드</a> · <a href="https://github.com/phoneb-app/phoneb/releases" target="_blank" rel="noopener" style="text-decoration:underline;">릴리즈 노트</a>
+    <div class="w foot-inner">
+      <span>PhoneB · 개인 오픈소스 프로젝트</span>
+      <div class="foot-links">
+        <a href="guide.html">설치 가이드</a>
+        <a href="https://github.com/phoneb-app/phoneb/releases" target="_blank" rel="noopener">릴리즈 노트</a>
+        <a href="https://github.com/phoneb-app/phoneb" target="_blank" rel="noopener">GitHub</a>
+      </div>
     </div>
   </footer>
 </body>
