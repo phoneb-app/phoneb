@@ -8,16 +8,118 @@ using System.Windows.Forms;
 
 namespace PhoneB
 {
+    internal static class HotkeySpec
+    {
+        public const uint MOD_ALT = 0x0001;
+        public const uint MOD_CONTROL = 0x0002;
+        public const uint MOD_SHIFT = 0x0004;
+        public const uint MOD_WIN = 0x0008;
+
+        public static bool IsDisabled(string spec)
+        {
+            if (string.IsNullOrWhiteSpace(spec)) return true;
+            string s = spec.Trim();
+            return string.Equals(s, "none", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(s, "off", StringComparison.OrdinalIgnoreCase)
+                || s == "없음";
+        }
+
+        public static bool IsStandaloneAllowedKey(Keys key)
+        {
+            return (key >= Keys.F1 && key <= Keys.F12)
+                || key == Keys.Pause
+                || key == Keys.Scroll
+                || key == Keys.Insert;
+        }
+
+        public static bool TryParse(string spec, out uint mods, out uint vk, out string normalized)
+        {
+            mods = 0;
+            vk = 0;
+            normalized = "";
+            if (IsDisabled(spec)) return false;
+
+            string[] parts = spec.Split(new char[] { '+' }, StringSplitOptions.RemoveEmptyEntries);
+            Keys mainKey = Keys.None;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string tok = parts[i].Trim();
+                if (string.IsNullOrEmpty(tok)) continue;
+                string low = tok.ToLowerInvariant();
+                if (low == "ctrl" || low == "control") { mods |= MOD_CONTROL; continue; }
+                if (low == "alt") { mods |= MOD_ALT; continue; }
+                if (low == "shift") { mods |= MOD_SHIFT; continue; }
+                if (low == "win" || low == "windows") { mods |= MOD_WIN; continue; }
+
+                if (tok.Length == 1 && tok[0] >= '0' && tok[0] <= '9')
+                {
+                    mainKey = (Keys)((int)Keys.D0 + (tok[0] - '0'));
+                }
+                else
+                {
+                    try
+                    {
+                        mainKey = (Keys)Enum.Parse(typeof(Keys), tok, true);
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            if (mainKey == Keys.None || IsModifierKey(mainKey)) return false;
+            if (mods == 0 && !IsStandaloneAllowedKey(mainKey)) return false;
+
+            vk = (uint)mainKey;
+            normalized = Format(mods, mainKey);
+            return true;
+        }
+
+        public static bool IsModifierKey(Keys k)
+        {
+            return k == Keys.ControlKey || k == Keys.LControlKey || k == Keys.RControlKey
+                || k == Keys.ShiftKey || k == Keys.LShiftKey || k == Keys.RShiftKey
+                || k == Keys.Menu || k == Keys.LMenu || k == Keys.RMenu
+                || k == Keys.LWin || k == Keys.RWin;
+        }
+
+        public static string Format(uint mods, Keys key)
+        {
+            List<string> parts = new List<string>();
+            if ((mods & MOD_CONTROL) != 0) parts.Add("Ctrl");
+            if ((mods & MOD_ALT) != 0) parts.Add("Alt");
+            if ((mods & MOD_SHIFT) != 0) parts.Add("Shift");
+            if ((mods & MOD_WIN) != 0) parts.Add("Win");
+
+            string keyName;
+            if (key >= Keys.D0 && key <= Keys.D9)
+            {
+                keyName = ((char)('0' + (key - Keys.D0))).ToString();
+            }
+            else
+            {
+                keyName = key.ToString();
+            }
+            parts.Add(keyName);
+            return string.Join("+", parts.ToArray());
+        }
+
+        public static string FormatDisplay(string spec)
+        {
+            uint m, v;
+            string norm;
+            if (TryParse(spec, out m, out v, out norm)) return norm;
+            return "없음";
+        }
+    }
+
     internal sealed class ClipboardBridge : NativeWindow, IDisposable
     {
         private const int WM_CLIPBOARDUPDATE = 0x031D;
         private const int WM_HOTKEY = 0x0312;
         private const int HOTKEY_HANDOFF_ID = 0x4801;
         private const int HOTKEY_SEND_CLIP_ID = 0x4802;
-        private const uint MOD_ALT = 0x0001;
-        private const uint MOD_CONTROL = 0x0002;
-        private const uint VK_H = 0x48;
-        private const uint VK_C = 0x43;
         private const int MaxTextBytes = 256 * 1024;
         private const int MaxImageBytes = 5 * 1024 * 1024;
 
@@ -69,11 +171,59 @@ namespace PhoneB
             CreateHandle(cp);
 
             AddClipboardFormatListener(Handle);
-            InputHelper.RegisterHotKey(Handle, HOTKEY_HANDOFF_ID, MOD_CONTROL | MOD_ALT, VK_H);
-            InputHelper.RegisterHotKey(Handle, HOTKEY_SEND_CLIP_ID, MOD_CONTROL | MOD_ALT, VK_C);
+            ApplyHotkeys(out _lastHotkeyError);
 
             _otpRestoreTimer = new Timer();
             _otpRestoreTimer.Tick += OnOtpRestoreTimerTick;
+        }
+
+        private string _lastHotkeyError = "";
+        public string LastHotkeyError { get { return _lastHotkeyError; } }
+
+        public void SuspendHotkeys()
+        {
+            if (Handle == IntPtr.Zero) return;
+            try { InputHelper.UnregisterHotKey(Handle, HOTKEY_SEND_CLIP_ID); } catch { }
+            try { InputHelper.UnregisterHotKey(Handle, HOTKEY_HANDOFF_ID); } catch { }
+        }
+
+        public bool ApplyHotkeys(out string errorMessage)
+        {
+            errorMessage = "";
+            if (Handle == IntPtr.Zero) return true;
+
+            try { InputHelper.UnregisterHotKey(Handle, HOTKEY_SEND_CLIP_ID); } catch { }
+            try { InputHelper.UnregisterHotKey(Handle, HOTKEY_HANDOFF_ID); } catch { }
+
+            List<string> failed = new List<string>();
+            uint sendMods, sendVk;
+            string sendNorm;
+            if (HotkeySpec.TryParse(_store.Data.hotkey_send_clipboard, out sendMods, out sendVk, out sendNorm))
+            {
+                if (!InputHelper.RegisterHotKey(Handle, HOTKEY_SEND_CLIP_ID, sendMods, sendVk))
+                {
+                    failed.Add("클립보드 전송(" + sendNorm + ")");
+                }
+            }
+
+            uint urlMods, urlVk;
+            string urlNorm;
+            if (HotkeySpec.TryParse(_store.Data.hotkey_handoff_url, out urlMods, out urlVk, out urlNorm))
+            {
+                if (!InputHelper.RegisterHotKey(Handle, HOTKEY_HANDOFF_ID, urlMods, urlVk))
+                {
+                    failed.Add("URL 열기(" + urlNorm + ")");
+                }
+            }
+
+            if (failed.Count > 0)
+            {
+                errorMessage = "다른 프로그램에서 이미 사용 중: " + string.Join(", ", failed.ToArray());
+                _lastHotkeyError = errorMessage;
+                return false;
+            }
+            _lastHotkeyError = "";
+            return true;
         }
 
         protected override void WndProc(ref Message m)

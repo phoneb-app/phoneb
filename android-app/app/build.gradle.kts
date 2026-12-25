@@ -11,8 +11,8 @@ android {
         applicationId = "com.phoneb.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10201
-        versionName = "1.2.1"
+        versionCode = 10202
+        versionName = "1.2.2"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

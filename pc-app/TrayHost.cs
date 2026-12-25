@@ -166,6 +166,224 @@ namespace PhoneB
         }
     }
 
+    internal sealed class HotkeySettingsForm : Form
+    {
+        private readonly PopupTheme _theme;
+        private readonly float _sc;
+        private readonly Func<string, string, string> _onSave;
+        private readonly TextBox _tbSend;
+        private readonly TextBox _tbUrl;
+        private readonly Label _lblStatus;
+        private string _sendSpec;
+        private string _urlSpec;
+
+        private int S(int px) { return (int)Math.Round(px * _sc); }
+        private Font F(string fam, float pt, FontStyle st)
+        {
+            return new Font(fam, pt * (96f / 72f) * _sc, st, GraphicsUnit.Pixel);
+        }
+
+        public HotkeySettingsForm(PopupTheme theme, string currentSend, string currentUrl, Func<string, string, string> onSave)
+        {
+            _theme = theme ?? PopupTheme.Resolve("fluent_dark");
+            _onSave = onSave;
+            ScreenRectInfo primary = MonitorRouter.SelectTargetMonitor(MonitorRouter.GetCurrentScreens(), "primary", null, false);
+            _sc = MonitorRouter.GetMonitorDpiScale(primary);
+
+            _sendSpec = HotkeySpec.IsDisabled(currentSend) ? "None" : HotkeySpec.FormatDisplay(currentSend);
+            _urlSpec = HotkeySpec.IsDisabled(currentUrl) ? "None" : HotkeySpec.FormatDisplay(currentUrl);
+            if (_sendSpec == "없음") _sendSpec = "None";
+            if (_urlSpec == "없음") _urlSpec = "None";
+
+            Text = "PhoneB — 단축키 설정";
+            ClientSize = new Size(S(430), S(286));
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = _theme.SurfaceBg;
+            ForeColor = _theme.TextPrimary;
+            HandleCreated += delegate { DwmNative.ApplyWin11TitleBarTheme(Handle, _theme.IsLight); };
+
+            Label title = new Label();
+            title.Text = "전역 단축키 설정";
+            title.SetBounds(S(20), S(16), S(390), S(24));
+            title.Font = F("Malgun Gothic", 11.5f, FontStyle.Bold);
+            title.ForeColor = _theme.SmsAccent;
+            Controls.Add(title);
+
+            Label sub = new Label();
+            sub.Text = "입력칸을 클릭한 뒤 원하는 키 조합을 바로 누르세요. (예: Ctrl+Alt+B, F8)";
+            sub.SetBounds(S(20), S(42), S(390), S(20));
+            sub.Font = F("Malgun Gothic", 8.5f, FontStyle.Regular);
+            sub.ForeColor = _theme.TextSecondary;
+            Controls.Add(sub);
+
+            // Row 1: Send Clipboard
+            Label lbl1 = new Label();
+            lbl1.Text = "PC 클립보드(텍스트·캡처) 폰으로 보내기";
+            lbl1.SetBounds(S(20), S(74), S(390), S(20));
+            lbl1.Font = F("Malgun Gothic", 9f, FontStyle.Bold);
+            lbl1.ForeColor = _theme.TextPrimary;
+            Controls.Add(lbl1);
+
+            _tbSend = CreateCaptureBox(S(20), S(98), S(296), S(28), true);
+            Controls.Add(_tbSend);
+
+            FluentButton clr1 = new FluentButton("사용 안 함", _theme.SecondaryBtn, _theme.SecondaryHover,
+                _theme.TextSecondary, _theme.SecondaryBorder, false, _sc);
+            clr1.SetBounds(S(324), S(96), S(86), S(30));
+            clr1.Click += delegate
+            {
+                _sendSpec = "None";
+                RefreshBoxes();
+                SetStatus("클립보드 전송 단축키를 껐습니다.", false);
+            };
+            Controls.Add(clr1);
+
+            // Row 2: Handoff URL
+            Label lbl2 = new Label();
+            lbl2.Text = "클립보드 URL 폰 브라우저로 열기";
+            lbl2.SetBounds(S(20), S(140), S(390), S(20));
+            lbl2.Font = F("Malgun Gothic", 9f, FontStyle.Bold);
+            lbl2.ForeColor = _theme.TextPrimary;
+            Controls.Add(lbl2);
+
+            _tbUrl = CreateCaptureBox(S(20), S(164), S(296), S(28), false);
+            Controls.Add(_tbUrl);
+
+            FluentButton clr2 = new FluentButton("사용 안 함", _theme.SecondaryBtn, _theme.SecondaryHover,
+                _theme.TextSecondary, _theme.SecondaryBorder, false, _sc);
+            clr2.SetBounds(S(324), S(162), S(86), S(30));
+            clr2.Click += delegate
+            {
+                _urlSpec = "None";
+                RefreshBoxes();
+                SetStatus("URL 열기 단축키를 껐습니다.", false);
+            };
+            Controls.Add(clr2);
+
+            _lblStatus = new Label();
+            _lblStatus.SetBounds(S(20), S(204), S(390), S(22));
+            _lblStatus.Font = F("Malgun Gothic", 8.5f, FontStyle.Regular);
+            _lblStatus.ForeColor = _theme.TextMuted;
+            _lblStatus.Text = "게임 단축키와 겹치면 '사용 안 함'으로 끄고 트레이에서만 쓸 수 있습니다.";
+            Controls.Add(_lblStatus);
+
+            FluentButton defBtn = new FluentButton("기본값 복원", _theme.SecondaryBtn, _theme.SecondaryHover,
+                _theme.TextSecondary, _theme.SecondaryBorder, false, _sc);
+            defBtn.SetBounds(S(20), S(236), S(112), S(32));
+            defBtn.Click += delegate
+            {
+                _sendSpec = "Ctrl+Alt+B";
+                _urlSpec = "Ctrl+Alt+H";
+                RefreshBoxes();
+                SetStatus("기본값(Ctrl+Alt+B / Ctrl+Alt+H)으로 복원됨 — [저장]을 누르세요.", false);
+            };
+            Controls.Add(defBtn);
+
+            FluentButton cancelBtn = new FluentButton("취소", _theme.SecondaryBtn, _theme.SecondaryHover,
+                _theme.TextPrimary, _theme.SecondaryBorder, false, _sc);
+            cancelBtn.SetBounds(S(222), S(236), S(88), S(32));
+            cancelBtn.Click += delegate { Close(); };
+            Controls.Add(cancelBtn);
+
+            FluentButton saveBtn = new FluentButton("저장", _theme.SmsBtnBg, _theme.SmsBtnHover,
+                _theme.SmsBtnFg, Color.Transparent, true, _sc);
+            saveBtn.SetBounds(S(318), S(236), S(92), S(32));
+            saveBtn.Click += delegate { TrySave(); };
+            Controls.Add(saveBtn);
+
+            RefreshBoxes();
+        }
+
+        private TextBox CreateCaptureBox(int x, int y, int w, int h, bool isSendBox)
+        {
+            TextBox tb = new TextBox();
+            tb.ReadOnly = true;
+            tb.BackColor = _theme.SecondaryBtn;
+            tb.ForeColor = _theme.TextPrimary;
+            tb.BorderStyle = BorderStyle.FixedSingle;
+            tb.Font = F("Consolas", 10f, FontStyle.Bold);
+            tb.TextAlign = HorizontalAlignment.Center;
+            tb.SetBounds(x, y, w, h);
+            tb.Cursor = Cursors.Hand;
+
+            tb.Enter += delegate
+            {
+                SetStatus("원하는 단축키를 지금 눌러주세요... (Backspace: 사용 안 함)", false);
+            };
+
+            tb.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+
+                Keys key = e.KeyCode;
+                if (key == Keys.Escape)
+                {
+                    ActiveControl = null;
+                    return;
+                }
+                if (key == Keys.Back || key == Keys.Delete)
+                {
+                    if (isSendBox) _sendSpec = "None"; else _urlSpec = "None";
+                    RefreshBoxes();
+                    SetStatus("단축키를 해제했습니다.", false);
+                    return;
+                }
+                if (HotkeySpec.IsModifierKey(key)) return;
+
+                uint mods = 0;
+                if (e.Control) mods |= HotkeySpec.MOD_CONTROL;
+                if (e.Alt) mods |= HotkeySpec.MOD_ALT;
+                if (e.Shift) mods |= HotkeySpec.MOD_SHIFT;
+
+                if (mods == 0 && !HotkeySpec.IsStandaloneAllowedKey(key))
+                {
+                    SetStatus("일반 키는 Ctrl / Alt / Shift 조합이 필요합니다 (F1~F12는 단독 가능).", true);
+                    return;
+                }
+
+                string formatted = HotkeySpec.Format(mods, key);
+                if (isSendBox) _sendSpec = formatted; else _urlSpec = formatted;
+                RefreshBoxes();
+                SetStatus("입력됨: " + formatted + " — [저장]을 눌러 적용하세요.", false);
+            };
+            return tb;
+        }
+
+        private void RefreshBoxes()
+        {
+            _tbSend.Text = HotkeySpec.FormatDisplay(_sendSpec);
+            _tbUrl.Text = HotkeySpec.FormatDisplay(_urlSpec);
+        }
+
+        private void SetStatus(string msg, bool isErr)
+        {
+            _lblStatus.Text = msg;
+            _lblStatus.ForeColor = isErr ? _theme.CallAccent : _theme.OtpAccent;
+        }
+
+        private void TrySave()
+        {
+            string sDisp = HotkeySpec.FormatDisplay(_sendSpec);
+            string uDisp = HotkeySpec.FormatDisplay(_urlSpec);
+            if (sDisp != "없음" && string.Equals(sDisp, uDisp, StringComparison.OrdinalIgnoreCase))
+            {
+                SetStatus("두 단축키를 서로 다르게 설정해 주세요.", true);
+                return;
+            }
+            string err = _onSave != null ? _onSave(_sendSpec, _urlSpec) : "";
+            if (!string.IsNullOrEmpty(err))
+            {
+                SetStatus(err, true);
+                return;
+            }
+            Close();
+        }
+    }
+
     internal sealed class TrayHost : ApplicationContext
     {
         private readonly ConfigStore _store;
@@ -176,8 +394,11 @@ namespace PhoneB
         private readonly NotifyIcon _trayIcon;
         private readonly bool _headless;
         private QrPairForm _activeQrForm = null;
+        private HotkeySettingsForm _activeHotkeyForm = null;
 
         private ToolStripMenuItem _miStatus;
+        private ToolStripMenuItem _miSendClipNow;
+        private ToolStripMenuItem _miHandoffUrlNow;
         private ToolStripMenuItem _miMonSecondary;
         private ToolStripMenuItem _miMonPrimary;
         private ToolStripMenuItem _miMonSmart;
@@ -1065,9 +1286,11 @@ namespace PhoneB
             menu.Items.Add(_miStatus);
             menu.Items.Add(new ToolStripSeparator());
 
-            menu.Items.Add("📤 현재 PC 클립보드(텍스트·캡처) 폰으로 보내기 (Ctrl+Alt+C)", null, delegate { SendCurrentClipboardToPhone(); });
+            _miSendClipNow = new ToolStripMenuItem("", null, delegate { SendCurrentClipboardToPhone(); });
+            menu.Items.Add(_miSendClipNow);
             menu.Items.Add("🖼️ 이미지 파일 폰 갤러리로 보내기...", null, delegate { PickAndSendImagesToPhone(); });
-            menu.Items.Add("🔗 클립보드 URL 폰으로 열기 (Ctrl+Alt+H)", null, delegate { HandoffClipboardUrl(); });
+            _miHandoffUrlNow = new ToolStripMenuItem("", null, delegate { HandoffClipboardUrl(); });
+            menu.Items.Add(_miHandoffUrlNow);
             menu.Items.Add(new ToolStripSeparator());
 
             menu.Items.Add("📱 QR로 폰 연결", null, delegate { OpenQrDialog(); });
@@ -1312,6 +1535,7 @@ namespace PhoneB
                 ToggleWindowsAutoStart();
             });
             menu.Items.Add(_miAutoStart);
+            menu.Items.Add("⌨️ 단축키 설정...", null, delegate { OpenHotkeyDialog(); });
 
             menu.Items.Add("⚙ 설정 파일 열기", null, delegate
             {
@@ -1411,6 +1635,78 @@ namespace PhoneB
             _miDnd.Checked = _store.Data.dnd_mode;
             _miRemoteEnabled.Checked = _store.Data.remote_enabled;
             if (_miAutoStart != null) _miAutoStart.Checked = IsWindowsAutoStartEnabled();
+            RefreshHotkeyMenuLabels();
+        }
+
+        private void RefreshHotkeyMenuLabels()
+        {
+            if (_miSendClipNow != null)
+            {
+                string hk = HotkeySpec.FormatDisplay(_store.Data.hotkey_send_clipboard);
+                _miSendClipNow.Text = hk == "없음"
+                    ? "📤 현재 PC 클립보드(텍스트·캡처) 폰으로 보내기"
+                    : ("📤 현재 PC 클립보드(텍스트·캡처) 폰으로 보내기 (" + hk + ")");
+            }
+            if (_miHandoffUrlNow != null)
+            {
+                string hk = HotkeySpec.FormatDisplay(_store.Data.hotkey_handoff_url);
+                _miHandoffUrlNow.Text = hk == "없음"
+                    ? "🔗 클립보드 URL 폰으로 열기"
+                    : ("🔗 클립보드 URL 폰으로 열기 (" + hk + ")");
+            }
+        }
+
+        private void OpenHotkeyDialog()
+        {
+            if (_activeHotkeyForm != null && !_activeHotkeyForm.IsDisposed)
+            {
+                _activeHotkeyForm.BringToFront();
+                return;
+            }
+            _clipboard.SuspendHotkeys();
+            bool savedOk = false;
+            _activeHotkeyForm = new HotkeySettingsForm(
+                PopupTheme.Resolve(_store.Data.ui_theme),
+                _store.Data.hotkey_send_clipboard,
+                _store.Data.hotkey_handoff_url,
+                delegate(string sendSpec, string urlSpec)
+                {
+                    string prevSend = _store.Data.hotkey_send_clipboard;
+                    string prevUrl = _store.Data.hotkey_handoff_url;
+                    _store.Data.hotkey_send_clipboard = sendSpec;
+                    _store.Data.hotkey_handoff_url = urlSpec;
+                    string err;
+                    bool ok = _clipboard.ApplyHotkeys(out err);
+                    if (!ok)
+                    {
+                        _store.Data.hotkey_send_clipboard = prevSend;
+                        _store.Data.hotkey_handoff_url = prevUrl;
+                        _clipboard.SuspendHotkeys();
+                        return err;
+                    }
+                    savedOk = true;
+                    _store.Save();
+                    RefreshHotkeyMenuLabels();
+                    _popups.ShowPopup(new PopupPayload
+                    {
+                        Kind = PopupKind.App,
+                        Subtitle = "단축키 설정",
+                        Title = "단축키가 저장되었습니다",
+                        Body = "클립보드 전송: " + HotkeySpec.FormatDisplay(sendSpec) + "  ·  URL 열기: " + HotkeySpec.FormatDisplay(urlSpec),
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 3500
+                    });
+                    return "";
+                });
+            _activeHotkeyForm.FormClosed += delegate
+            {
+                if (!savedOk)
+                {
+                    string dummy;
+                    _clipboard.ApplyHotkeys(out dummy);
+                }
+            };
+            _activeHotkeyForm.Show();
         }
 
         private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -1766,6 +2062,12 @@ namespace PhoneB
             res["sanitize_obj_space"] = PopupCardForm.CleanDisplayText("\uFFFC  사진   \u20681장\u2069", "fallback");
             res["sanitize_dup_header"] = PopupCardForm.FormatHeader("메시지", "메시지", "\u2068메시지\u2069");
             res["sanitize_emoji_only_header"] = PopupCardForm.FormatHeader("메시지", "메시지", "\u2068\uD83D\uDD25\u2069");
+            uint hkM, hkV;
+            string hkNorm;
+            res["hotkey_parse_valid"] = HotkeySpec.TryParse("ctrl+alt+b", out hkM, out hkV, out hkNorm) ? hkNorm : "FAIL";
+            res["hotkey_parse_bare_c_rejected"] = !HotkeySpec.TryParse("C", out hkM, out hkV, out hkNorm);
+            res["hotkey_parse_f8_allowed"] = HotkeySpec.TryParse("F8", out hkM, out hkV, out hkNorm) ? hkNorm : "FAIL";
+            res["hotkey_parse_none"] = HotkeySpec.FormatDisplay("None");
             using (StreamWriter sw = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
             {
                 sw.Write(ConfigStore.CreateSerializer().Serialize(res));

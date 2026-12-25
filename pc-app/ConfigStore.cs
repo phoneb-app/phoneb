@@ -13,7 +13,7 @@ namespace PhoneB
     internal static class AppMeta
     {
         public const string AppName = "PhoneB";
-        public const string Version = "1.2.1";
+        public const string Version = "1.2.2";
         public const string GitHubRepo = "phoneb-app/phoneb";
         public const string WebsiteUrl = "https://phoneb-app.github.io/phoneb/";
         public const string LatestReleaseApi = "https://api.github.com/repos/phoneb-app/phoneb/releases/latest";
@@ -41,6 +41,8 @@ namespace PhoneB
         public bool clipboard_sync_enabled = true;
         public bool pc_to_phone_clipboard_auto = false;
         public bool clipboard_image_enabled = true;
+        public string hotkey_send_clipboard = "Ctrl+Alt+B"; // Customizable (empty or "None" = disabled; avoids PoE2/Photoshop Ctrl+Alt+C conflict)
+        public string hotkey_handoff_url = "Ctrl+Alt+H"; // Customizable (empty or "None" = disabled)
         public bool dnd_mode = false;
         public string reject_sms_text = "잠시 후 연락드릴게요";
         public string inbox_dir = "";
@@ -266,6 +268,8 @@ namespace PhoneB
                 if (string.IsNullOrEmpty(cfg.otp_auto_type_mode)) { cfg.otp_auto_type_mode = "popup_and_ext"; dirty = true; }
                 if (cfg.otp_restore_sec < 1 || cfg.otp_restore_sec > 300) { cfg.otp_restore_sec = 20; dirty = true; }
                 if (string.IsNullOrEmpty(cfg.reject_sms_text)) { cfg.reject_sms_text = "잠시 후 연락드릴게요"; dirty = true; }
+                if (cfg.hotkey_send_clipboard == null) { cfg.hotkey_send_clipboard = "Ctrl+Alt+B"; dirty = true; }
+                if (cfg.hotkey_handoff_url == null) { cfg.hotkey_handoff_url = "Ctrl+Alt+H"; dirty = true; }
                 if (string.IsNullOrEmpty(cfg.inbox_dir))
                 {
                     cfg.inbox_dir = KnownFolders.GetDownloadsPath();
