@@ -49,6 +49,9 @@ namespace PhoneB
 
         public Color SmsAccent;
         public Color SmsSoftBg;
+        public Color SmsBtnBg;
+        public Color SmsBtnHover;
+        public Color SmsBtnFg;
 
         public Color FileAccent;
         public Color FileSoftBg;
@@ -122,6 +125,9 @@ namespace PhoneB
 
                 SmsAccent = Color.FromArgb(56, 189, 248),
                 SmsSoftBg = Color.FromArgb(22, 52, 72),
+                SmsBtnBg = Color.FromArgb(14, 165, 233),
+                SmsBtnHover = Color.FromArgb(2, 132, 199),
+                SmsBtnFg = Color.White,
 
                 FileAccent = Color.FromArgb(129, 140, 248),
                 FileSoftBg = Color.FromArgb(38, 42, 76),
@@ -176,6 +182,9 @@ namespace PhoneB
 
                 SmsAccent = Color.FromArgb(2, 132, 199),
                 SmsSoftBg = Color.FromArgb(224, 242, 254),
+                SmsBtnBg = Color.FromArgb(2, 132, 199),
+                SmsBtnHover = Color.FromArgb(3, 105, 161),
+                SmsBtnFg = Color.White,
 
                 FileAccent = Color.FromArgb(79, 70, 229),
                 FileSoftBg = Color.FromArgb(232, 234, 254),
@@ -230,6 +239,9 @@ namespace PhoneB
 
                 SmsAccent = Color.FromArgb(56, 189, 248),
                 SmsSoftBg = Color.FromArgb(14, 42, 62),
+                SmsBtnBg = Color.FromArgb(14, 165, 233),
+                SmsBtnHover = Color.FromArgb(2, 132, 199),
+                SmsBtnFg = Color.White,
 
                 FileAccent = Color.FromArgb(165, 180, 252),
                 FileSoftBg = Color.FromArgb(30, 32, 68),
@@ -284,6 +296,9 @@ namespace PhoneB
 
                 SmsAccent = Color.FromArgb(136, 192, 208),
                 SmsSoftBg = Color.FromArgb(50, 68, 82),
+                SmsBtnBg = Color.FromArgb(136, 192, 208),
+                SmsBtnHover = Color.FromArgb(114, 172, 190),
+                SmsBtnFg = Color.FromArgb(32, 38, 46),
 
                 FileAccent = Color.FromArgb(180, 142, 173),
                 FileSoftBg = Color.FromArgb(66, 58, 76),
@@ -338,6 +353,9 @@ namespace PhoneB
 
                 SmsAccent = Color.FromArgb(137, 180, 250),
                 SmsSoftBg = Color.FromArgb(38, 48, 76),
+                SmsBtnBg = Color.FromArgb(137, 180, 250),
+                SmsBtnHover = Color.FromArgb(116, 162, 236),
+                SmsBtnFg = Color.FromArgb(24, 24, 37),
 
                 FileAccent = Color.FromArgb(203, 166, 247),
                 FileSoftBg = Color.FromArgb(54, 42, 76),
@@ -392,6 +410,9 @@ namespace PhoneB
 
                 SmsAccent = Color.FromArgb(28, 116, 178),
                 SmsSoftBg = Color.FromArgb(224, 239, 249),
+                SmsBtnBg = Color.FromArgb(28, 116, 178),
+                SmsBtnHover = Color.FromArgb(20, 96, 150),
+                SmsBtnFg = Color.White,
 
                 FileAccent = Color.FromArgb(106, 82, 196),
                 FileSoftBg = Color.FromArgb(236, 232, 250),
@@ -856,6 +877,7 @@ namespace PhoneB
         public event Action<string> OnFileRevealFolder;
         public event Action<ReleaseInfo> OnUpdateApply;
         public event Action OnOpenQrRequested;
+        public event Action<PopupCardForm> OnReplyRequested;
 
         private readonly PopupTheme _theme;
         private readonly Color _accentColor;
@@ -938,17 +960,17 @@ namespace PhoneB
                     _accentSoftBg = _theme.CallSoftBg;
                     Width = S(360);
                     Height = S(142);
-                    _headerText = "수신 전화  ·  벨 울리는 중";
+                    _headerText = payload.CallState == "missed" ? "부재중 전화" : "수신 전화  ·  벨 울리는 중";
                     _titleText = CleanDisplayText(string.IsNullOrEmpty(payload.Title) ? payload.PhoneNumber : payload.Title, "알 수 없는 번호");
                     _bodyText = CleanDisplayText(payload.PhoneNumber, "");
+                    if (string.Equals(_titleText, _bodyText, StringComparison.OrdinalIgnoreCase)) _bodyText = "";
                     break;
                 case PopupKind.Sms:
                     _accentColor = _theme.SmsAccent;
                     _accentSoftBg = _theme.SmsSoftBg;
                     Width = S(360);
-                    Height = S(122);
-                    _headerText = CleanDisplayText(payload.Subtitle, "메시지")
-                        + (string.IsNullOrEmpty(payload.Title) ? "" : ("  ·  " + CleanDisplayText(payload.Title, "")));
+                    Height = S(132);
+                    _headerText = FormatHeader(payload.Subtitle, "메시지", payload.Title);
                     _bodyText = CleanDisplayText(payload.Body, "");
                     break;
                 case PopupKind.File:
@@ -992,8 +1014,7 @@ namespace PhoneB
                     _accentSoftBg = _theme.AppSoftBg;
                     Width = S(336);
                     Height = S(78);
-                    _headerText = CleanDisplayText(payload.Subtitle, "알림")
-                        + (string.IsNullOrEmpty(payload.Title) ? "" : ("  ·  " + CleanDisplayText(payload.Title, "")));
+                    _headerText = FormatHeader(payload.Subtitle, "알림", payload.Title);
                     _bodyText = CleanDisplayText(payload.Body, "");
                     Cursor = Cursors.Hand;
                     break;
@@ -1207,23 +1228,55 @@ namespace PhoneB
             }
             else if (Payload.Kind == PopupKind.Sms)
             {
-                int y = S(80);
-                FluentButton dismissPhoneBtn = new FluentButton("폰 알림 지우기", _theme.SecondaryBtn, _theme.SecondaryHover,
-                    _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
-                dismissPhoneBtn.SetBounds(S(16), y, S(186), S(28));
-                dismissPhoneBtn.Click += delegate
+                int y = S(88);
+                if (Payload.CanReply && !string.IsNullOrEmpty(Payload.NotifKey))
                 {
-                    Action<string> cb = OnDismissPhoneNotif;
-                    if (cb != null && !string.IsNullOrEmpty(Payload.NotifKey)) cb(Payload.NotifKey);
-                    BeginFadeOutClose();
-                };
-                Controls.Add(dismissPhoneBtn);
+                    FluentButton replyBtn = new FluentButton("답장", _theme.SmsBtnBg, _theme.SmsBtnHover,
+                        _theme.SmsBtnFg, Color.Transparent, true, DpiScale);
+                    replyBtn.SetBounds(S(16), y, S(104), S(30));
+                    replyBtn.Click += delegate
+                    {
+                        Action<PopupCardForm> cb = OnReplyRequested;
+                        if (cb != null) cb(this);
+                    };
+                    Controls.Add(replyBtn);
 
-                FluentButton closeBtn = new FluentButton("닫기", _theme.SecondaryBtn, _theme.SecondaryHover,
-                    _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
-                closeBtn.SetBounds(S(210), y, S(134), S(28));
-                closeBtn.Click += delegate { BeginFadeOutClose(); };
-                Controls.Add(closeBtn);
+                    FluentButton dismissPhoneBtn = new FluentButton("알림 지우기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                    dismissPhoneBtn.SetBounds(S(128), y, S(124), S(30));
+                    dismissPhoneBtn.Click += delegate
+                    {
+                        Action<string> cb = OnDismissPhoneNotif;
+                        if (cb != null && !string.IsNullOrEmpty(Payload.NotifKey)) cb(Payload.NotifKey);
+                        BeginFadeOutClose();
+                    };
+                    Controls.Add(dismissPhoneBtn);
+
+                    FluentButton closeBtn = new FluentButton("닫기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
+                    closeBtn.SetBounds(S(260), y, S(84), S(30));
+                    closeBtn.Click += delegate { BeginFadeOutClose(); };
+                    Controls.Add(closeBtn);
+                }
+                else
+                {
+                    FluentButton dismissPhoneBtn = new FluentButton("폰 알림 지우기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                    dismissPhoneBtn.SetBounds(S(16), y, S(186), S(30));
+                    dismissPhoneBtn.Click += delegate
+                    {
+                        Action<string> cb = OnDismissPhoneNotif;
+                        if (cb != null && !string.IsNullOrEmpty(Payload.NotifKey)) cb(Payload.NotifKey);
+                        BeginFadeOutClose();
+                    };
+                    Controls.Add(dismissPhoneBtn);
+
+                    FluentButton closeBtn = new FluentButton("닫기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.TextSecondary, _theme.SecondaryBorder, false, DpiScale);
+                    closeBtn.SetBounds(S(210), y, S(134), S(30));
+                    closeBtn.Click += delegate { BeginFadeOutClose(); };
+                    Controls.Add(closeBtn);
+                }
             }
             else if (Payload.Kind == PopupKind.File)
             {
@@ -1390,8 +1443,8 @@ namespace PhoneB
                     _accentColor, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, _bodyText, _fontBody,
-                    new Rectangle(S(16), S(39), Width - S(32), S(36)),
-                    _theme.TextPrimary, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    new Rectangle(S(16), S(38), Width - S(32), S(44)),
+                    _theme.TextPrimary, TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
             else if (Payload.Kind == PopupKind.Update || Payload.Kind == PopupKind.Welcome)
             {
@@ -1515,19 +1568,43 @@ namespace PhoneB
             }
         }
 
-        private static string CleanDisplayText(string raw, string fallback)
+        public static string CleanDisplayText(string raw, string fallback)
         {
             if (string.IsNullOrWhiteSpace(raw)) return fallback;
             System.Text.StringBuilder sb = new System.Text.StringBuilder(raw.Length);
+            bool prevSpace = false;
             for (int i = 0; i < raw.Length; i++)
             {
                 char c = raw[i];
                 if (char.IsSurrogate(c)) continue;
-                if (c == '\uFE0F' || c == '\u200D') continue;
+                if (c == '\uFE0E' || c == '\uFE0F' || c == '\uFFFC' || c == '\uFFFD') continue;
+                System.Globalization.UnicodeCategory cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+                if (cat == System.Globalization.UnicodeCategory.Format) continue;
+                if (cat == System.Globalization.UnicodeCategory.Control || c == '\u3000' || char.IsWhiteSpace(c))
+                {
+                    if (sb.Length > 0 && !prevSpace)
+                    {
+                        sb.Append(' ');
+                        prevSpace = true;
+                    }
+                    continue;
+                }
                 sb.Append(c);
+                prevSpace = false;
             }
             string cleaned = sb.ToString().Trim();
             return string.IsNullOrEmpty(cleaned) ? fallback : cleaned;
+        }
+
+        public static string FormatHeader(string subtitle, string defaultSubtitle, string title)
+        {
+            string sub = CleanDisplayText(subtitle, defaultSubtitle);
+            string ttl = CleanDisplayText(title, "");
+            if (string.IsNullOrEmpty(ttl) || string.Equals(sub, ttl, StringComparison.OrdinalIgnoreCase))
+            {
+                return sub;
+            }
+            return sub + "  ·  " + ttl;
         }
 
         private void UpdateAutoTypeBtnLabel()
@@ -1548,8 +1625,23 @@ namespace PhoneB
         public void UpdateCallState(string state, string title, string number)
         {
             Payload.CallState = state;
-            if (!string.IsNullOrEmpty(title)) _titleText = CleanDisplayText(title, _titleText);
-            if (!string.IsNullOrEmpty(number)) _bodyText = CleanDisplayText(number, _bodyText);
+            string cleanNum = CleanDisplayText(number, "");
+            string cleanTitle = CleanDisplayText(title, "");
+            if (!string.IsNullOrEmpty(cleanNum))
+            {
+                Payload.PhoneNumber = cleanNum;
+                _bodyText = cleanNum;
+            }
+            if (!string.IsNullOrEmpty(cleanTitle))
+            {
+                _titleText = cleanTitle;
+            }
+            else if (!string.IsNullOrEmpty(cleanNum) && _titleText == "알 수 없는 번호")
+            {
+                _titleText = cleanNum;
+            }
+            if (string.Equals(_titleText, _bodyText, StringComparison.OrdinalIgnoreCase)) _bodyText = "";
+
             if (state == "ringing") _headerText = "수신 전화  ·  벨 울리는 중";
             else if (state == "offhook")
             {
@@ -1636,16 +1728,202 @@ namespace PhoneB
         }
     }
 
+    /// <summary>
+    /// Native Windows 11 mini Quick-Reply dialog:
+    /// Opened ONLY when the user explicitly clicks [답장], so normal popups remain 100% non-focus-stealing.
+    /// Supports full Windows Korean IME composition, Enter to send, Esc to cancel, and restores previous window focus!
+    /// </summary>
+    internal sealed class QuickReplyForm : Form
+    {
+        private readonly PopupTheme _theme;
+        private readonly float _dpiScale;
+        private readonly string _notifKey;
+        private readonly string _headerText;
+        private readonly string _quoteText;
+        private readonly string _senderLabel;
+        private readonly IntPtr _prevFgHwnd;
+        private readonly TextBox _inputBox;
+        private readonly Rectangle _inputFrameRect;
+        private readonly Font _fontHeader;
+        private readonly Font _fontQuote;
+        private readonly Font _fontInput;
+        private bool _submittedOrClosed = false;
+
+        public event Action<string, string, string> OnSendReply;
+
+        private int S(int px) { return (int)Math.Round(px * _dpiScale); }
+        private Font MakeFont(string family, float pt, FontStyle style)
+        {
+            return new Font(family, pt * (96f / 72f) * _dpiScale, style, GraphicsUnit.Pixel);
+        }
+
+        public QuickReplyForm(PopupPayload payload, PopupTheme theme, float dpiScale, IntPtr prevFgHwnd)
+        {
+            _theme = theme ?? PopupTheme.Resolve("fluent_dark");
+            _dpiScale = (dpiScale >= 1.0f && dpiScale <= 2.5f) ? dpiScale : 1.0f;
+            _notifKey = payload.NotifKey ?? "";
+            _headerText = "빠른 답장  ·  " + PopupCardForm.FormatHeader(payload.Subtitle, "메시지", payload.Title);
+            _senderLabel = PopupCardForm.CleanDisplayText(payload.Title, PopupCardForm.CleanDisplayText(payload.Subtitle, "메시지"));
+            _quoteText = PopupCardForm.CleanDisplayText(payload.Body, "");
+            _prevFgHwnd = prevFgHwnd;
+
+            _fontHeader = MakeFont("Malgun Gothic", 8.5f, FontStyle.Bold);
+            _fontQuote = MakeFont("Malgun Gothic", 8.5f, FontStyle.Regular);
+            _fontInput = MakeFont("Malgun Gothic", 9.5f, FontStyle.Regular);
+
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
+                | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            TopMost = true;
+            DoubleBuffered = true;
+            BackColor = _theme.SurfaceBg;
+            ForeColor = _theme.TextPrimary;
+            Width = S(372);
+            Height = S(132);
+
+            FluentButton closeBtn = new FluentButton("✕", Color.Transparent, _theme.CloseHover, _theme.TextMuted, Color.Transparent, false, _dpiScale);
+            closeBtn.Font = MakeFont("Segoe UI", 8.5f, FontStyle.Regular);
+            closeBtn.SetCornerRadius(Math.Max(4, S(5)));
+            closeBtn.SetBounds(Width - S(34), S(10), S(24), S(24));
+            closeBtn.Click += delegate { CloseAndRestoreFocus(); };
+            Controls.Add(closeBtn);
+
+            _inputFrameRect = new Rectangle(S(16), S(64), S(264), S(32));
+
+            _inputBox = new TextBox();
+            _inputBox.BorderStyle = BorderStyle.None;
+            _inputBox.BackColor = _theme.SecondaryBtn;
+            _inputBox.ForeColor = _theme.TextPrimary;
+            _inputBox.Font = _fontInput;
+            _inputBox.ImeMode = ImeMode.NoControl;
+            _inputBox.MaxLength = 500;
+            _inputBox.SetBounds(S(24), S(72), S(248), S(20));
+            _inputBox.KeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    e.Handled = true;
+                    BeginInvoke((Action)SubmitReply);
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    e.SuppressKeyPress = true;
+                    e.Handled = true;
+                    CloseAndRestoreFocus();
+                }
+            };
+            Controls.Add(_inputBox);
+
+            FluentButton sendBtn = new FluentButton("전송", _theme.SmsBtnBg, _theme.SmsBtnHover,
+                _theme.SmsBtnFg, Color.Transparent, true, _dpiScale);
+            sendBtn.SetBounds(S(288), S(64), S(68), S(32));
+            sendBtn.Click += delegate { SubmitReply(); };
+            Controls.Add(sendBtn);
+
+            Shown += delegate
+            {
+                InputHelper.RestoreForegroundWindow(Handle);
+                Activate();
+                _inputBox.Focus();
+            };
+
+            FormClosed += delegate
+            {
+                try { _fontHeader.Dispose(); _fontQuote.Dispose(); _fontInput.Dispose(); } catch { }
+            };
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            DwmNative.ApplyWin11FluentCard(Handle, _theme.SmsAccent, _theme.IsLight);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(_theme.SurfaceBg);
+
+            using (Pen topHi = new Pen(_theme.TopHighlight, 1f))
+            {
+                g.DrawLine(topHi, 0, 0, Width, 0);
+            }
+
+            TextRenderer.DrawText(g, _headerText, _fontHeader,
+                new Rectangle(S(16), S(12), Width - S(58), S(20)),
+                _theme.SmsAccent, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+
+            TextRenderer.DrawText(g, _quoteText, _fontQuote,
+                new Rectangle(S(16), S(35), Width - S(32), S(20)),
+                _theme.TextSecondary, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+
+            using (GraphicsPath inpPath = GdiRounded.CreateRoundedRect(_inputFrameRect, Math.Max(4, S(6))))
+            {
+                using (SolidBrush bg = new SolidBrush(_theme.SecondaryBtn))
+                {
+                    g.FillPath(bg, inpPath);
+                }
+                using (Pen bp = new Pen(_theme.SmsAccent, 1.2f))
+                {
+                    g.DrawPath(bp, inpPath);
+                }
+            }
+
+            TextRenderer.DrawText(g, "Enter 전송  ·  Esc 취소 (전송 후 원래 창으로 자동 복귀)", _fontQuote,
+                new Rectangle(S(16), S(103), Width - S(32), S(18)),
+                _theme.TextMuted, TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+
+        private void SubmitReply()
+        {
+            if (_submittedOrClosed) return;
+            string text = (_inputBox.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(text))
+            {
+                _inputBox.Focus();
+                return;
+            }
+            _submittedOrClosed = true;
+            Action<string, string, string> cb = OnSendReply;
+            if (cb != null) cb(_notifKey, text, _senderLabel);
+            Close();
+            RestorePrevFocus();
+        }
+
+        private void CloseAndRestoreFocus()
+        {
+            if (_submittedOrClosed) return;
+            _submittedOrClosed = true;
+            Close();
+            RestorePrevFocus();
+        }
+
+        private void RestorePrevFocus()
+        {
+            if (_prevFgHwnd != IntPtr.Zero && _prevFgHwnd != Handle)
+            {
+                InputHelper.RestoreForegroundWindow(_prevFgHwnd);
+            }
+        }
+    }
+
     internal sealed class PopupManager : IDisposable
     {
         private const int MaxStack = 3;
         private readonly ConfigStore _store;
         private readonly List<PopupCardForm> _cards = new List<PopupCardForm>();
+        private QuickReplyForm _activeReplyForm = null;
 
         public event Action<string, bool> OnOtpAutoType;
         public event Action<string> OnOtpCopy;
         public event Action<string, string> OnCallAction;
         public event Action<string> OnDismissPhoneNotif;
+        public event Action<string, string, string> OnSendQuickReply;
         public event Action<string> OnFileOpen;
         public event Action<string> OnFileCopyImage;
         public event Action<string> OnFileRevealFolder;
@@ -1669,7 +1947,7 @@ namespace PhoneB
                         return;
                     }
                 }
-                if (payload.CallState == "idle") return;
+                if (payload.CallState != "ringing" && payload.CallState != "missed") return;
             }
 
             ScreenRectInfo[] screens = MonitorRouter.GetCurrentScreens();
@@ -1754,10 +2032,50 @@ namespace PhoneB
                 Action cb = OnOpenQrRequested;
                 if (cb != null) cb();
             };
+            card.OnReplyRequested += delegate(PopupCardForm srcCard)
+            {
+                OpenQuickReplyForCard(srcCard);
+            };
 
             _cards.Add(card);
             RepositionCards();
             card.Show();
+        }
+
+        private void OpenQuickReplyForCard(PopupCardForm srcCard)
+        {
+            if (srcCard == null || srcCard.IsDisposed) return;
+            IntPtr prevFg = InputHelper.GetForegroundWindow();
+            Point cardLoc = srcCard.Location;
+            float dpi = srcCard.DpiScale;
+            PopupPayload payload = srcCard.Payload;
+
+            srcCard.BeginFadeOutClose();
+
+            if (_activeReplyForm != null && !_activeReplyForm.IsDisposed)
+            {
+                try { _activeReplyForm.Close(); } catch { }
+            }
+
+            PopupTheme theme = PopupTheme.Resolve(_store.Data.ui_theme);
+            QuickReplyForm dlg = new QuickReplyForm(payload, theme, dpi, prevFg);
+            Screen s = Screen.FromPoint(cardLoc);
+            Rectangle wa = s != null ? s.WorkingArea : Screen.PrimaryScreen.WorkingArea;
+            int pad = (int)Math.Round(10 * dpi);
+            int x = Math.Max(wa.Left + pad, Math.Min(cardLoc.X, wa.Right - dlg.Width - pad));
+            int y = Math.Max(wa.Top + pad, Math.Min(cardLoc.Y, wa.Bottom - dlg.Height - pad));
+            dlg.Location = new Point(x, y);
+            dlg.OnSendReply += delegate(string key, string text, string senderLabel)
+            {
+                Action<string, string, string> cb = OnSendQuickReply;
+                if (cb != null) cb(key, text, senderLabel);
+            };
+            dlg.FormClosed += delegate
+            {
+                if (_activeReplyForm == dlg) _activeReplyForm = null;
+            };
+            _activeReplyForm = dlg;
+            dlg.Show();
         }
 
         public void DismissByNotifKey(string notifKey)
@@ -1812,6 +2130,7 @@ namespace PhoneB
 
         public void Dispose()
         {
+            try { if (_activeReplyForm != null && !_activeReplyForm.IsDisposed) _activeReplyForm.Close(); } catch { }
             List<PopupCardForm> snap = new List<PopupCardForm>(_cards);
             _cards.Clear();
             for (int i = 0; i < snap.Count; i++)

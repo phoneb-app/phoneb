@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PhoneB — 한국형 OTP 자동입력 & 핸드오프",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "스마트폰 인증번호(OTP) 원클릭/즉시 자동입력 및 탭 URL 핸드오프 (로컬 127.0.0.1:3910 전용)",
   "permissions": [
     "storage",

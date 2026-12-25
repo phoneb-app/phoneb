@@ -201,6 +201,7 @@ namespace PhoneB
         private ToolStripMenuItem _miAutoStart;
 
         private readonly Dictionary<string, long> _otpDedup = new Dictionary<string, long>();
+        private readonly Dictionary<string, string> _pendingReplies = new Dictionary<string, string>();
 
         public TrayHost(ConfigStore store, bool headless, bool enableTestApi, bool firstRun, bool justUpdated)
         {
@@ -443,6 +444,47 @@ namespace PhoneB
                 _server.SendToPhone(msg);
             };
 
+            _popups.OnSendQuickReply += delegate(string notifKey, string replyText, string senderLabel)
+            {
+                if (string.IsNullOrEmpty(notifKey) || string.IsNullOrEmpty(replyText)) return;
+                if (notifKey.StartsWith("test-", StringComparison.OrdinalIgnoreCase))
+                {
+                    _popups.ShowPopup(new PopupPayload
+                    {
+                        Kind = PopupKind.App,
+                        Subtitle = "빠른 답장 테스트",
+                        Title = senderLabel + "에게 전송 시뮬레이션 완료",
+                        Body = replyText,
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 3000
+                    });
+                    return;
+                }
+                string actionId = Guid.NewGuid().ToString("N");
+                _pendingReplies[actionId] = senderLabel;
+                if (_pendingReplies.Count > 32) _pendingReplies.Clear();
+
+                Dictionary<string, object> msg = new Dictionary<string, object>();
+                msg["type"] = "reply_action";
+                msg["action_id"] = actionId;
+                msg["notif_key"] = notifKey;
+                msg["text"] = replyText;
+                bool sent = _server.SendToPhone(msg);
+                if (!sent)
+                {
+                    _pendingReplies.Remove(actionId);
+                    _popups.ShowPopup(new PopupPayload
+                    {
+                        Kind = PopupKind.App,
+                        Subtitle = "빠른 답장",
+                        Title = "폰 미연결 — 전송 실패",
+                        Body = "스마트폰 연결 상태를 확인해 주세요.",
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 3500
+                    });
+                }
+            };
+
             _popups.OnFileOpen += delegate(string filePath)
             {
                 OpenFileWithDefaultApp(filePath);
@@ -629,9 +671,32 @@ namespace PhoneB
                         Subtitle = string.IsNullOrEmpty(appName) ? "알림" : appName,
                         Title = string.IsNullOrEmpty(sender) ? title : sender,
                         Body = text,
-                        CanReply = false,
-                        AutoCloseMs = isMessenger ? 8000 : 4000
+                        CanReply = canReply,
+                        AutoCloseMs = isMessenger ? 9000 : 4000
                     });
+                }
+            }
+            else if (type == "action_result")
+            {
+                string actionId = BridgeServer.GetStr(msg, "action_id");
+                bool ok = BridgeServer.GetBool(msg, "ok", false);
+                string resMsg = BridgeServer.GetStr(msg, "message");
+                string senderLabel;
+                if (!string.IsNullOrEmpty(actionId) && _pendingReplies.TryGetValue(actionId, out senderLabel))
+                {
+                    _pendingReplies.Remove(actionId);
+                    if (!_headless)
+                    {
+                        _popups.ShowPopup(new PopupPayload
+                        {
+                            Kind = PopupKind.App,
+                            Subtitle = "빠른 답장",
+                            Title = ok ? (senderLabel + "에게 답장 전송됨") : "답장 전송 실패",
+                            Body = ok ? "스마트폰에서 백그라운드로 전송되었습니다." : ("폰에서 알림이 이미 닫혔거나 답장을 지원하지 않습니다. (" + resMsg + ")"),
+                            BypassFullscreenQuiet = true,
+                            AutoCloseMs = ok ? 2600 : 4500
+                        });
+                    }
                 }
             }
             else if (type == "dismiss_sync")
@@ -1188,18 +1253,18 @@ namespace PhoneB
                     AutoCloseMs = 15000
                 });
             });
-            testMenu.DropDownItems.Add("💬 문자 알림 테스트", null, delegate
+            testMenu.DropDownItems.Add("💬 문자 알림 · 빠른 답장 테스트", null, delegate
             {
                 _popups.ShowPopup(new PopupPayload
                 {
                     Kind = PopupKind.Sms,
                     NotifKey = "test-sms-1",
                     Subtitle = "메시지",
-                    Title = "홍길동",
+                    Title = "\u2068홍길동\u2069",
                     Body = "지금 자리 있어? 끝나고 잠깐 연락줘!",
-                    CanReply = false,
+                    CanReply = true,
                     BypassFullscreenQuiet = true,
-                    AutoCloseMs = 8000
+                    AutoCloseMs = 10000
                 });
             });
             testMenu.DropDownItems.Add("🔔 일반 앱 토스트 테스트", null, delegate
@@ -1697,6 +1762,10 @@ namespace PhoneB
             res["single_150_top_left"] = pTopLeft.X + "," + pTopLeft.Y;
             res["single_150_bottom_left"] = pBottomLeft.X + "," + pBottomLeft.Y;
             res["themes"] = themeIds;
+            res["sanitize_fsi_pdi"] = PopupCardForm.CleanDisplayText("\u2068혁주\u2069", "fallback");
+            res["sanitize_obj_space"] = PopupCardForm.CleanDisplayText("\uFFFC  사진   \u20681장\u2069", "fallback");
+            res["sanitize_dup_header"] = PopupCardForm.FormatHeader("메시지", "메시지", "\u2068메시지\u2069");
+            res["sanitize_emoji_only_header"] = PopupCardForm.FormatHeader("메시지", "메시지", "\u2068\uD83D\uDD25\u2069");
             using (StreamWriter sw = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
             {
                 sw.Write(ConfigStore.CreateSerializer().Serialize(res));

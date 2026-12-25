@@ -98,11 +98,26 @@ namespace PhoneB
             public bool IsPrefixed;
         }
 
+        public static string StripInvisibleFormatChars(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            StringBuilder sb = new StringBuilder(raw.Length);
+            for (int i = 0; i < raw.Length; i++)
+            {
+                char c = raw[i];
+                if (c == '\uFFFC' || c == '\uFFFD' || c == '\uFE0E' || c == '\uFE0F') continue;
+                System.Globalization.UnicodeCategory cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+                if (cat == System.Globalization.UnicodeCategory.Format) continue;
+                sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
         public static OtpResult Parse(string text, string sourceApp, string sender)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
 
-            string normalized = text.Replace('\u3000', ' ').Replace("\r\n", "\n").Replace('\r', '\n');
+            string normalized = StripInvisibleFormatChars(text).Replace('\u3000', ' ').Replace("\r\n", "\n").Replace('\r', '\n');
 
             // Collect strong keyword spans
             List<int[]> keywordSpans = new List<int[]>();

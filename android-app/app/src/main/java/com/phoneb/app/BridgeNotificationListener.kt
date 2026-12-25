@@ -89,9 +89,9 @@ class BridgeNotificationListener : NotificationListenerService() {
         if (prefs.blockedPackages.contains(pkg)) return
 
         val extras = notif.extras ?: return
-        val title = (extras.getCharSequence(Notification.EXTRA_TITLE) ?: "").toString().trim()
-        val bigText = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: "").toString().trim()
-        val shortText = (extras.getCharSequence(Notification.EXTRA_TEXT) ?: "").toString().trim()
+        val title = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "")
+        val bigText = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: "")
+        val shortText = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "")
         val body = bigText.ifEmpty { shortText }
         if (title.isEmpty() && body.isEmpty()) return
 
@@ -151,6 +151,17 @@ class BridgeNotificationListener : NotificationListenerService() {
             }
         }
         return null
+    }
+
+    private fun sanitizeNotifText(raw: String): String {
+        if (raw.isEmpty()) return ""
+        val sb = StringBuilder(raw.length)
+        for (ch in raw) {
+            if (ch == '\uFFFC' || ch == '\uFFFD') continue
+            if (Character.getType(ch) == Character.FORMAT.toInt()) continue
+            sb.append(ch)
+        }
+        return sb.toString().trim()
     }
 
     private fun resolveAppName(pkg: String): String {
