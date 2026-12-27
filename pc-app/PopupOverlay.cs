@@ -1742,6 +1742,7 @@ namespace PhoneB
         private readonly string _quoteText;
         private readonly string _senderLabel;
         private readonly IntPtr _prevFgHwnd;
+        private IntPtr _selfHwnd = IntPtr.Zero;
         private readonly TextBox _inputBox;
         private readonly Rectangle _inputFrameRect;
         private readonly Font _fontHeader;
@@ -1807,7 +1808,10 @@ namespace PhoneB
                 {
                     e.SuppressKeyPress = true;
                     e.Handled = true;
-                    BeginInvoke((Action)SubmitReply);
+                    if (!IsDisposed && IsHandleCreated)
+                    {
+                        BeginInvoke((Action)SubmitReply);
+                    }
                 }
                 else if (e.KeyCode == Keys.Escape)
                 {
@@ -1840,6 +1844,7 @@ namespace PhoneB
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            _selfHwnd = Handle;
             DwmNative.ApplyWin11FluentCard(Handle, _theme.SmsAccent, _theme.IsLight);
         }
 
@@ -1881,33 +1886,37 @@ namespace PhoneB
 
         private void SubmitReply()
         {
-            if (_submittedOrClosed) return;
+            if (_submittedOrClosed || IsDisposed) return;
             string text = (_inputBox.Text ?? "").Trim();
             if (string.IsNullOrEmpty(text))
             {
-                _inputBox.Focus();
+                if (!_inputBox.IsDisposed) _inputBox.Focus();
                 return;
             }
             _submittedOrClosed = true;
+            IntPtr prev = _prevFgHwnd;
+            IntPtr self = _selfHwnd;
             Action<string, string, string> cb = OnSendReply;
             if (cb != null) cb(_notifKey, text, _senderLabel);
-            Close();
-            RestorePrevFocus();
+            try { if (!IsDisposed) Close(); } catch { }
+            RestorePrevFocus(prev, self);
         }
 
         private void CloseAndRestoreFocus()
         {
-            if (_submittedOrClosed) return;
+            if (_submittedOrClosed || IsDisposed) return;
             _submittedOrClosed = true;
-            Close();
-            RestorePrevFocus();
+            IntPtr prev = _prevFgHwnd;
+            IntPtr self = _selfHwnd;
+            try { if (!IsDisposed) Close(); } catch { }
+            RestorePrevFocus(prev, self);
         }
 
-        private void RestorePrevFocus()
+        private static void RestorePrevFocus(IntPtr prevFgHwnd, IntPtr selfHwnd)
         {
-            if (_prevFgHwnd != IntPtr.Zero && _prevFgHwnd != Handle)
+            if (prevFgHwnd != IntPtr.Zero && prevFgHwnd != selfHwnd)
             {
-                InputHelper.RestoreForegroundWindow(_prevFgHwnd);
+                InputHelper.RestoreForegroundWindow(prevFgHwnd);
             }
         }
     }

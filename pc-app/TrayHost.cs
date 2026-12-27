@@ -1895,6 +1895,11 @@ namespace PhoneB
             InputHelper.EnablePerMonitorDpiAwareness();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+            {
+                try { SafeLog.Error("UI ThreadException: " + (e.Exception != null ? e.Exception.Message : "unknown")); } catch { }
+            };
 
             bool replace = false;
             bool headless = false;

@@ -87,7 +87,15 @@ class BridgeNotificationListener : NotificationListenerService() {
         if ((notif.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val extras = notif.extras ?: return
-        val title = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "")
+        val rawTitle = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "")
+        val convTitle = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString() ?: "")
+        val subText = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString() ?: "")
+        val roomLabel = convTitle.ifEmpty { if (MESSAGING_PACKAGES.contains(pkg)) subText else "" }
+        val title = when {
+            roomLabel.isNotEmpty() && rawTitle.isNotEmpty() && !rawTitle.contains(roomLabel, ignoreCase = true) -> "$roomLabel · $rawTitle"
+            rawTitle.isNotEmpty() -> rawTitle
+            else -> roomLabel
+        }
         val bigText = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() ?: "")
         val shortText = sanitizeNotifText(extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: "")
         val body = bigText.ifEmpty { shortText }
@@ -145,8 +153,13 @@ class BridgeNotificationListener : NotificationListenerService() {
     }
 
     private fun findRemoteInput(notification: Notification): ReplyTarget? {
-        val actions = notification.actions ?: return null
-        for (action in actions) {
+        val candidates = mutableListOf<Notification.Action>()
+        notification.actions?.let { candidates.addAll(it) }
+        try {
+            Notification.WearableExtender(notification).actions?.let { candidates.addAll(it) }
+        } catch (_: Exception) {}
+
+        for (action in candidates) {
             val inputs = action.remoteInputs ?: continue
             val pi = action.actionIntent ?: continue
             for (ri in inputs) {
