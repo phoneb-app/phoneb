@@ -74,7 +74,10 @@ namespace PhoneB
         }
 
         private const int GWL_STYLE = -16;
+        private const int GWL_EXSTYLE = -20;
         private const int WS_CAPTION = 0x00C00000;
+        private const int WS_EX_NOACTIVATE = 0x08000000;
+        private const uint EM_SETCUEBANNER = 0x1501;
         private const uint MONITOR_DEFAULTTONEAREST = 2;
         private const int MDT_EFFECTIVE_DPI = 0;
 
@@ -87,6 +90,12 @@ namespace PhoneB
 
         [DllImport("user32.dll")]
         private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll")]
+        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr SendMessage(IntPtr hWnd, uint msg, IntPtr wParam, string lParam);
 
         [DllImport("shell32.dll")]
         private static extern int SHQueryUserNotificationState(out int pquns);
@@ -191,6 +200,32 @@ namespace PhoneB
                 return (style & WS_CAPTION) == WS_CAPTION;
             }
             catch { return true; }
+        }
+
+        public static void SetNoActivateExStyle(IntPtr hwnd, bool noActivate)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            try
+            {
+                int ex = GetWindowLong(hwnd, GWL_EXSTYLE);
+                int next = noActivate ? (ex | WS_EX_NOACTIVATE) : (ex & ~WS_EX_NOACTIVATE);
+                if (next != ex)
+                {
+                    SetWindowLong(hwnd, GWL_EXSTYLE, next);
+                }
+            }
+            catch { }
+        }
+
+        public static void SetTextBoxPlaceholder(IntPtr textBoxHwnd, string placeholder)
+        {
+            if (textBoxHwnd == IntPtr.Zero) return;
+            try
+            {
+                // wParam = 1 keeps cue banner visible even when focused until first character is typed
+                SendMessage(textBoxHwnd, EM_SETCUEBANNER, (IntPtr)1, placeholder ?? "");
+            }
+            catch { }
         }
 
         public static bool IsShellFullscreenBusy()
