@@ -1751,6 +1751,8 @@ namespace PhoneB
         private bool _submittedOrClosed = false;
 
         public event Action<string, string, string> OnSendReply;
+        public string TargetMonitorDevice { get; set; }
+        public float DpiScale { get { return _dpiScale; } }
 
         private int S(int px) { return (int)Math.Round(px * _dpiScale); }
         private Font MakeFont(string family, float pt, FontStyle style)
@@ -1975,7 +1977,8 @@ namespace PhoneB
                 }
             }
 
-            while (_cards.Count >= MaxStack)
+            int activeMax = (_activeReplyForm != null && !_activeReplyForm.IsDisposed) ? 2 : MaxStack;
+            while (_cards.Count >= activeMax)
             {
                 int evictIdx = 0;
                 for (int i = 0; i < _cards.Count; i++)
@@ -2070,10 +2073,8 @@ namespace PhoneB
             QuickReplyForm dlg = new QuickReplyForm(payload, theme, dpi, prevFg);
             Screen s = Screen.FromPoint(cardLoc);
             Rectangle wa = s != null ? s.WorkingArea : Screen.PrimaryScreen.WorkingArea;
-            int pad = (int)Math.Round(10 * dpi);
-            int x = Math.Max(wa.Left + pad, Math.Min(cardLoc.X, wa.Right - dlg.Width - pad));
-            int y = Math.Max(wa.Top + pad, Math.Min(cardLoc.Y, wa.Bottom - dlg.Height - pad));
-            dlg.Location = new Point(x, y);
+            dlg.TargetMonitorDevice = s != null ? s.DeviceName : Screen.PrimaryScreen.DeviceName;
+            dlg.Location = MonitorRouter.ComputePopupLocation(wa, dlg.Width, dlg.Height, 0, _store.Data.popup_position, dpi);
             dlg.OnSendReply += delegate(string key, string text, string senderLabel)
             {
                 Action<string, string, string> cb = OnSendQuickReply;
@@ -2081,9 +2082,14 @@ namespace PhoneB
             };
             dlg.FormClosed += delegate
             {
-                if (_activeReplyForm == dlg) _activeReplyForm = null;
+                if (_activeReplyForm == dlg)
+                {
+                    _activeReplyForm = null;
+                    RepositionCards();
+                }
             };
             _activeReplyForm = dlg;
+            RepositionCards();
             dlg.Show();
         }
 
@@ -2117,6 +2123,17 @@ namespace PhoneB
             string pos = _store.Data.popup_position;
 
             Dictionary<string, int> offsetByMon = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            // Reserve the base slot occupied by QuickReplyForm so incoming messages stack cleanly ABOVE/BELOW it and NEVER cover it!
+            if (_activeReplyForm != null && !_activeReplyForm.IsDisposed)
+            {
+                string replyKey = _activeReplyForm.TargetMonitorDevice;
+                if (!string.IsNullOrEmpty(replyKey))
+                {
+                    int replyGap = Math.Max(8, (int)Math.Round(10 * _activeReplyForm.DpiScale));
+                    offsetByMon[replyKey] = _activeReplyForm.Height + replyGap;
+                }
+            }
 
             for (int i = 0; i < _cards.Count; i++)
             {
