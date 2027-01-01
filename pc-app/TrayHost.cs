@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Net;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -166,16 +167,152 @@ namespace PhoneB
         }
     }
 
+    internal static class ShellContextMenu
+    {
+        private const string ShellKeyPath = @"Software\Classes\*\shell\PhoneBSendFile";
+        private const string MenuLabel = "PhoneB로 폰에 전송";
+
+        public static bool IsRegistered()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(ShellKeyPath, false))
+                {
+                    return key != null;
+                }
+            }
+            catch { return false; }
+        }
+
+        public static void Register(string exePath)
+        {
+            if (string.IsNullOrEmpty(exePath)) return;
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(ShellKeyPath))
+            {
+                if (key == null) throw new InvalidOperationException("HKCU 레지스트리 키를 만들 수 없습니다.");
+                key.SetValue("", MenuLabel);
+                key.SetValue("Icon", "\"" + exePath + "\",0");
+                using (RegistryKey cmd = key.CreateSubKey("command"))
+                {
+                    if (cmd != null)
+                    {
+                        cmd.SetValue("", "\"" + exePath + "\" --send-file \"%1\"");
+                    }
+                }
+            }
+        }
+
+        public static void Unregister()
+        {
+            try
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(ShellKeyPath, false);
+            }
+            catch { }
+        }
+
+        public static void SyncExePathIfRegistered(string exePath)
+        {
+            try
+            {
+                if (!IsRegistered() || string.IsNullOrEmpty(exePath)) return;
+                Register(exePath);
+            }
+            catch { }
+        }
+
+        public static int SendFilesViaLocalIpc(string configPath, int portOverride, List<string> paths)
+        {
+            if (paths == null || paths.Count == 0) return 1;
+            if (!File.Exists(configPath))
+            {
+                MessageBox.Show(
+                    "PhoneB가 아직 설정되지 않았습니다.\n먼저 PhoneB.exe를 실행하고 스마트폰을 연결해 주세요.",
+                    "PhoneB",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return 1;
+            }
+
+            ConfigData cfg;
+            try
+            {
+                string raw = File.ReadAllText(configPath, Encoding.UTF8);
+                cfg = ConfigStore.CreateSerializer().Deserialize<ConfigData>(raw);
+            }
+            catch
+            {
+                return 1;
+            }
+            if (cfg == null || string.IsNullOrEmpty(cfg.ext_token) || string.IsNullOrEmpty(cfg.ext_secret))
+            {
+                return 1;
+            }
+
+            int port = (portOverride > 0 && portOverride <= 65535) ? portOverride : (cfg.port > 0 ? cfg.port : 3910);
+            string endpoint = string.Format("http://127.0.0.1:{0}/api/local/send-file", port);
+
+            Dictionary<string, object> payload = new Dictionary<string, object>();
+            payload["paths"] = paths;
+            string json = ConfigStore.CreateSerializer().Serialize(payload);
+            byte[] bodyBytes = Encoding.UTF8.GetBytes(json);
+
+            long ts = CryptoUtil.UnixTimeSeconds();
+            string sig = CryptoUtil.HmacSha256Hex(cfg.ext_secret, "POST|/api/local/send-file|" + ts + "|" + cfg.ext_token);
+
+            try
+            {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(endpoint);
+                req.Method = "POST";
+                req.Proxy = null;
+                req.Timeout = 5000;
+                req.ReadWriteTimeout = 5000;
+                req.ContentType = "application/json; charset=utf-8";
+                req.ContentLength = bodyBytes.Length;
+                req.Headers["X-PB-Ext-Token"] = cfg.ext_token;
+                req.Headers["X-PB-Timestamp"] = ts.ToString();
+                req.Headers["X-PB-Signature"] = sig;
+
+                using (Stream s = req.GetRequestStream())
+                {
+                    s.Write(bodyBytes, 0, bodyBytes.Length);
+                }
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    return (int)resp.StatusCode == 200 ? 0 : 1;
+                }
+            }
+            catch (WebException ex)
+            {
+                if (ex.Status == WebExceptionStatus.ConnectFailure || ex.Response == null)
+                {
+                    MessageBox.Show(
+                        "PhoneB가 실행 중이지 않습니다.\n먼저 PhoneB.exe를 실행한 뒤 다시 전송해 주세요.",
+                        "PhoneB",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Information);
+                }
+                return 1;
+            }
+            catch
+            {
+                return 1;
+            }
+        }
+    }
+
     internal sealed class HotkeySettingsForm : Form
     {
         private readonly PopupTheme _theme;
         private readonly float _sc;
-        private readonly Func<string, string, string> _onSave;
+        private readonly Func<string, string, string, string> _onSave;
         private readonly TextBox _tbSend;
         private readonly TextBox _tbUrl;
+        private readonly TextBox _tbPrivacy;
         private readonly Label _lblStatus;
         private string _sendSpec;
         private string _urlSpec;
+        private string _privacySpec;
 
         private int S(int px) { return (int)Math.Round(px * _sc); }
         private Font F(string fam, float pt, FontStyle st)
@@ -183,7 +320,7 @@ namespace PhoneB
             return new Font(fam, pt * (96f / 72f) * _sc, st, GraphicsUnit.Pixel);
         }
 
-        public HotkeySettingsForm(PopupTheme theme, string currentSend, string currentUrl, Func<string, string, string> onSave)
+        public HotkeySettingsForm(PopupTheme theme, string currentSend, string currentUrl, string currentPrivacy, Func<string, string, string, string> onSave)
         {
             _theme = theme ?? PopupTheme.Resolve("fluent_dark");
             _onSave = onSave;
@@ -192,11 +329,13 @@ namespace PhoneB
 
             _sendSpec = HotkeySpec.IsDisabled(currentSend) ? "None" : HotkeySpec.FormatDisplay(currentSend);
             _urlSpec = HotkeySpec.IsDisabled(currentUrl) ? "None" : HotkeySpec.FormatDisplay(currentUrl);
+            _privacySpec = HotkeySpec.IsDisabled(currentPrivacy) ? "None" : HotkeySpec.FormatDisplay(currentPrivacy);
             if (_sendSpec == "없음") _sendSpec = "None";
             if (_urlSpec == "없음") _urlSpec = "None";
+            if (_privacySpec == "없음") _privacySpec = "None";
 
             Text = "PhoneB — 단축키 설정";
-            ClientSize = new Size(S(430), S(286));
+            ClientSize = new Size(S(430), S(352));
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -221,13 +360,13 @@ namespace PhoneB
 
             // Row 1: Send Clipboard
             Label lbl1 = new Label();
-            lbl1.Text = "PC 클립보드(텍스트·캡처) 폰으로 보내기";
+            lbl1.Text = "PC 클립보드(텍스트·캡처·파일) 폰으로 보내기";
             lbl1.SetBounds(S(20), S(74), S(390), S(20));
             lbl1.Font = F("Malgun Gothic", 9f, FontStyle.Bold);
             lbl1.ForeColor = _theme.TextPrimary;
             Controls.Add(lbl1);
 
-            _tbSend = CreateCaptureBox(S(20), S(98), S(296), S(28), true);
+            _tbSend = CreateCaptureBox(S(20), S(98), S(296), S(28), 0);
             Controls.Add(_tbSend);
 
             FluentButton clr1 = new FluentButton("사용 안 함", _theme.SecondaryBtn, _theme.SecondaryHover,
@@ -249,7 +388,7 @@ namespace PhoneB
             lbl2.ForeColor = _theme.TextPrimary;
             Controls.Add(lbl2);
 
-            _tbUrl = CreateCaptureBox(S(20), S(164), S(296), S(28), false);
+            _tbUrl = CreateCaptureBox(S(20), S(164), S(296), S(28), 1);
             Controls.Add(_tbUrl);
 
             FluentButton clr2 = new FluentButton("사용 안 함", _theme.SecondaryBtn, _theme.SecondaryHover,
@@ -263,8 +402,30 @@ namespace PhoneB
             };
             Controls.Add(clr2);
 
+            // Row 3: Privacy Mode Toggle
+            Label lbl3 = new Label();
+            lbl3.Text = "프라이버시 모드 켜기 / 끄기 (모든 알림 즉시 숨김)";
+            lbl3.SetBounds(S(20), S(206), S(390), S(20));
+            lbl3.Font = F("Malgun Gothic", 9f, FontStyle.Bold);
+            lbl3.ForeColor = _theme.TextPrimary;
+            Controls.Add(lbl3);
+
+            _tbPrivacy = CreateCaptureBox(S(20), S(230), S(296), S(28), 2);
+            Controls.Add(_tbPrivacy);
+
+            FluentButton clr3 = new FluentButton("사용 안 함", _theme.SecondaryBtn, _theme.SecondaryHover,
+                _theme.TextSecondary, _theme.SecondaryBorder, false, _sc);
+            clr3.SetBounds(S(324), S(228), S(86), S(30));
+            clr3.Click += delegate
+            {
+                _privacySpec = "None";
+                RefreshBoxes();
+                SetStatus("프라이버시 모드 단축키를 껐습니다.", false);
+            };
+            Controls.Add(clr3);
+
             _lblStatus = new Label();
-            _lblStatus.SetBounds(S(20), S(204), S(390), S(22));
+            _lblStatus.SetBounds(S(20), S(270), S(390), S(22));
             _lblStatus.Font = F("Malgun Gothic", 8.5f, FontStyle.Regular);
             _lblStatus.ForeColor = _theme.TextMuted;
             _lblStatus.Text = "게임 단축키와 겹치면 '사용 안 함'으로 끄고 트레이에서만 쓸 수 있습니다.";
@@ -272,32 +433,33 @@ namespace PhoneB
 
             FluentButton defBtn = new FluentButton("기본값 복원", _theme.SecondaryBtn, _theme.SecondaryHover,
                 _theme.TextSecondary, _theme.SecondaryBorder, false, _sc);
-            defBtn.SetBounds(S(20), S(236), S(112), S(32));
+            defBtn.SetBounds(S(20), S(302), S(112), S(32));
             defBtn.Click += delegate
             {
                 _sendSpec = "Ctrl+Alt+B";
                 _urlSpec = "Ctrl+Alt+H";
+                _privacySpec = "None";
                 RefreshBoxes();
-                SetStatus("기본값(Ctrl+Alt+B / Ctrl+Alt+H)으로 복원됨 — [저장]을 누르세요.", false);
+                SetStatus("기본값(Ctrl+Alt+B / Ctrl+Alt+H / 없음)으로 복원됨 — [저장]을 누르세요.", false);
             };
             Controls.Add(defBtn);
 
             FluentButton cancelBtn = new FluentButton("취소", _theme.SecondaryBtn, _theme.SecondaryHover,
                 _theme.TextPrimary, _theme.SecondaryBorder, false, _sc);
-            cancelBtn.SetBounds(S(222), S(236), S(88), S(32));
+            cancelBtn.SetBounds(S(222), S(302), S(88), S(32));
             cancelBtn.Click += delegate { Close(); };
             Controls.Add(cancelBtn);
 
             FluentButton saveBtn = new FluentButton("저장", _theme.SmsBtnBg, _theme.SmsBtnHover,
                 _theme.SmsBtnFg, Color.Transparent, true, _sc);
-            saveBtn.SetBounds(S(318), S(236), S(92), S(32));
+            saveBtn.SetBounds(S(318), S(302), S(92), S(32));
             saveBtn.Click += delegate { TrySave(); };
             Controls.Add(saveBtn);
 
             RefreshBoxes();
         }
 
-        private TextBox CreateCaptureBox(int x, int y, int w, int h, bool isSendBox)
+        private TextBox CreateCaptureBox(int x, int y, int w, int h, int slot)
         {
             TextBox tb = new TextBox();
             tb.ReadOnly = true;
@@ -327,7 +489,9 @@ namespace PhoneB
                 }
                 if (key == Keys.Back || key == Keys.Delete)
                 {
-                    if (isSendBox) _sendSpec = "None"; else _urlSpec = "None";
+                    if (slot == 0) _sendSpec = "None";
+                    else if (slot == 1) _urlSpec = "None";
+                    else _privacySpec = "None";
                     RefreshBoxes();
                     SetStatus("단축키를 해제했습니다.", false);
                     return;
@@ -346,7 +510,9 @@ namespace PhoneB
                 }
 
                 string formatted = HotkeySpec.Format(mods, key);
-                if (isSendBox) _sendSpec = formatted; else _urlSpec = formatted;
+                if (slot == 0) _sendSpec = formatted;
+                else if (slot == 1) _urlSpec = formatted;
+                else _privacySpec = formatted;
                 RefreshBoxes();
                 SetStatus("입력됨: " + formatted + " — [저장]을 눌러 적용하세요.", false);
             };
@@ -357,6 +523,7 @@ namespace PhoneB
         {
             _tbSend.Text = HotkeySpec.FormatDisplay(_sendSpec);
             _tbUrl.Text = HotkeySpec.FormatDisplay(_urlSpec);
+            _tbPrivacy.Text = HotkeySpec.FormatDisplay(_privacySpec);
         }
 
         private void SetStatus(string msg, bool isErr)
@@ -369,12 +536,19 @@ namespace PhoneB
         {
             string sDisp = HotkeySpec.FormatDisplay(_sendSpec);
             string uDisp = HotkeySpec.FormatDisplay(_urlSpec);
-            if (sDisp != "없음" && string.Equals(sDisp, uDisp, StringComparison.OrdinalIgnoreCase))
+            string pDisp = HotkeySpec.FormatDisplay(_privacySpec);
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string[] all = new string[] { sDisp, uDisp, pDisp };
+            for (int i = 0; i < all.Length; i++)
             {
-                SetStatus("두 단축키를 서로 다르게 설정해 주세요.", true);
-                return;
+                if (all[i] == "없음") continue;
+                if (!seen.Add(all[i]))
+                {
+                    SetStatus("단축키가 서로 중복됩니다: " + all[i], true);
+                    return;
+                }
             }
-            string err = _onSave != null ? _onSave(_sendSpec, _urlSpec) : "";
+            string err = _onSave != null ? _onSave(_sendSpec, _urlSpec, _privacySpec) : "";
             if (!string.IsNullOrEmpty(err))
             {
                 SetStatus(err, true);
@@ -418,11 +592,27 @@ namespace PhoneB
         private ToolStripMenuItem _miAutoOpenImg;
         private ToolStripMenuItem _miBlockKakao;
         private ToolStripMenuItem _miDnd;
+        private ToolStripMenuItem _miPrivacyRoot;
+        private ToolStripMenuItem _miPrivacyOff;
+        private ToolStripMenuItem _miPrivacyIndef;
+        private ToolStripMenuItem _miPrivacy15;
+        private ToolStripMenuItem _miPrivacy30;
+        private ToolStripMenuItem _miPrivacy60;
+        private ToolStripMenuItem _miPrivacy120;
         private ToolStripMenuItem _miRemoteEnabled;
         private ToolStripMenuItem _miAutoStart;
+        private ToolStripMenuItem _miContextMenu;
+
+        // Privacy Mode state (Zero-Idle: timer only runs while a timed countdown is active)
+        private bool _privacyActive = false;
+        private DateTime _privacyUntilUtc = DateTime.MinValue;
+        private int _privacyPresetMin = 0;
+        private System.Windows.Forms.Timer _privacyTimer = null;
 
         private readonly Dictionary<string, long> _otpDedup = new Dictionary<string, long>();
         private readonly Dictionary<string, string> _pendingReplies = new Dictionary<string, string>();
+        private readonly List<string> _queuedLocalSendFiles = new List<string>();
+        private System.Windows.Forms.Timer _localSendBatchTimer = null;
 
         public TrayHost(ConfigStore store, bool headless, bool enableTestApi, bool firstRun, bool justUpdated)
         {
@@ -441,8 +631,9 @@ namespace PhoneB
 
             if (!_headless)
             {
+                try { ShellContextMenu.SyncExePathIfRegistered(Process.GetCurrentProcess().MainModule.FileName); } catch { }
                 _trayIcon = new NotifyIcon();
-                _trayIcon.Icon = CreateTrayIcon(Color.FromArgb(148, 163, 184));
+                _trayIcon.Icon = CreateTrayIcon(Color.FromArgb(148, 163, 184), false);
                 _trayIcon.Text = "PhoneB — 폰 연결 대기 중";
                 _trayIcon.ContextMenuStrip = BuildMenu();
                 _trayIcon.DoubleClick += delegate { OpenQrDialog(); };
@@ -596,6 +787,14 @@ namespace PhoneB
                 SendHandoffUrlToPhone(url, title);
             };
 
+            _server.OnLocalSendFiles += delegate(string[] paths)
+            {
+                UiRun(delegate
+                {
+                    EnqueueLocalSendFiles(paths);
+                });
+            };
+
             _clipboard.OnLocalClipboardChanged += delegate(string kind, string text, string imgB64, string sha)
             {
                 if (!_server.IsPhoneConnected) return;
@@ -616,6 +815,12 @@ namespace PhoneB
             _clipboard.OnSendClipboardHotkeyPressed += delegate
             {
                 SendCurrentClipboardToPhone();
+            };
+
+            _clipboard.OnPrivacyHotkeyPressed += delegate
+            {
+                if (_privacyActive) SetPrivacyMode(false, 0, true);
+                else SetPrivacyMode(true, 0, false);
             };
 
             _popups.OnOtpAutoType += delegate(string code, bool autoEnter)
@@ -774,6 +979,11 @@ namespace PhoneB
             string type = BridgeServer.GetStr(msg, "type");
             if (type == "otp")
             {
+                if (_privacyActive)
+                {
+                    SafeLog.Info("OTP suppressed (privacy mode active)");
+                    return;
+                }
                 string code = BridgeServer.GetStr(msg, "code");
                 string sourceApp = BridgeServer.GetStr(msg, "source_app");
                 string sender = BridgeServer.GetStr(msg, "sender");
@@ -834,6 +1044,7 @@ namespace PhoneB
             }
             else if (type == "call")
             {
+                if (_privacyActive) return;
                 string state = BridgeServer.GetStr(msg, "state");
                 string number = BridgeServer.GetStr(msg, "number");
                 string contact = BridgeServer.GetStr(msg, "contact_name");
@@ -851,6 +1062,7 @@ namespace PhoneB
             }
             else if (type == "sms" || type == "notification")
             {
+                if (_privacyActive) return;
                 string pkg = BridgeServer.GetStr(msg, "package_name");
                 string appName = BridgeServer.GetStr(msg, "app_name");
                 string sender = BridgeServer.GetStr(msg, "sender");
@@ -906,7 +1118,7 @@ namespace PhoneB
                 if (!string.IsNullOrEmpty(actionId) && _pendingReplies.TryGetValue(actionId, out senderLabel))
                 {
                     _pendingReplies.Remove(actionId);
-                    if (!_headless)
+                    if (!_headless && !_privacyActive)
                     {
                         _popups.ShowPopup(new PopupPayload
                         {
@@ -927,7 +1139,7 @@ namespace PhoneB
             }
             else if (type == "clipboard_sync")
             {
-                if (!_store.Data.clipboard_sync_enabled) return;
+                if (!_store.Data.clipboard_sync_enabled || _privacyActive) return;
                 string kind = BridgeServer.GetStr(msg, "kind");
                 string text = BridgeServer.GetStr(msg, "text");
                 string imgB64 = BridgeServer.GetStr(msg, "image_b64");
@@ -946,6 +1158,7 @@ namespace PhoneB
             }
             else if (type == "handoff_url")
             {
+                if (_privacyActive) return;
                 string url = BridgeServer.GetStr(msg, "url");
                 if (!string.IsNullOrEmpty(url) && (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
                     || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
@@ -973,11 +1186,11 @@ namespace PhoneB
             catch { }
         }
 
-        private static bool IsImageFile(string filename, string mime)
+        public static bool IsImageFile(string filename, string mime)
         {
             if (!string.IsNullOrEmpty(mime) && mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) return true;
             string ext = (Path.GetExtension(filename) ?? "").ToLowerInvariant();
-            return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" || ext == ".bmp" || ext == ".gif" || ext == ".heic";
+            return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" || ext == ".bmp" || ext == ".gif" || ext == ".heic" || ext == ".heif";
         }
 
         private static string EnsureUniquePath(string dir, string filename)
@@ -1017,19 +1230,19 @@ namespace PhoneB
 
                 bool isImg = IsImageFile(safeName, mime);
                 bool copiedToClip = false;
-                if (isImg && _store.Data.auto_copy_shared_image)
+                if (isImg && _store.Data.auto_copy_shared_image && !_privacyActive)
                 {
                     copiedToClip = _clipboard.ApplyIncomingImageBytes(bytes);
                 }
 
-                if (isImg && _store.Data.auto_open_shared_image && !_headless)
+                if (isImg && _store.Data.auto_open_shared_image && !_headless && !_privacyActive)
                 {
                     OpenFileWithDefaultApp(outPath);
                 }
 
                 SafeLog.Info("Saved shared file (" + bytes.Length + " bytes) to " + dir);
 
-                if (!_headless)
+                if (!_headless && !_privacyActive)
                 {
                     string sizeStr = bytes.Length >= 1024 * 1024
                         ? string.Format("{0:F1} MB", bytes.Length / (1024.0 * 1024.0))
@@ -1095,18 +1308,43 @@ namespace PhoneB
             SendHandoffUrlToPhone(url, "");
         }
 
-        private static string GuessImageMime(string filename)
+        public static string GuessMimeType(string filename)
         {
             string ext = (Path.GetExtension(filename) ?? "").ToLowerInvariant();
             if (ext == ".png") return "image/png";
+            if (ext == ".jpg" || ext == ".jpeg") return "image/jpeg";
             if (ext == ".webp") return "image/webp";
             if (ext == ".gif") return "image/gif";
             if (ext == ".bmp") return "image/bmp";
-            if (ext == ".heic") return "image/heic";
-            return "image/jpeg";
+            if (ext == ".heic" || ext == ".heif") return "image/heic";
+            if (ext == ".svg") return "image/svg+xml";
+            if (ext == ".pdf") return "application/pdf";
+            if (ext == ".txt" || ext == ".log" || ext == ".md" || ext == ".csv" || ext == ".json" || ext == ".xml") return "text/plain";
+            if (ext == ".html" || ext == ".htm") return "text/html";
+            if (ext == ".doc") return "application/msword";
+            if (ext == ".docx") return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            if (ext == ".xls") return "application/vnd.ms-excel";
+            if (ext == ".xlsx") return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            if (ext == ".ppt") return "application/vnd.ms-powerpoint";
+            if (ext == ".pptx") return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+            if (ext == ".hwp" || ext == ".hwpx") return "application/x-hwp";
+            if (ext == ".zip") return "application/zip";
+            if (ext == ".7z") return "application/x-7z-compressed";
+            if (ext == ".rar") return "application/vnd.rar";
+            if (ext == ".mp4") return "video/mp4";
+            if (ext == ".webm") return "video/webm";
+            if (ext == ".mov") return "video/quicktime";
+            if (ext == ".mkv") return "video/x-matroska";
+            if (ext == ".mp3") return "audio/mpeg";
+            if (ext == ".m4a") return "audio/mp4";
+            if (ext == ".wav") return "audio/wav";
+            if (ext == ".ogg") return "audio/ogg";
+            if (ext == ".flac") return "audio/flac";
+            if (ext == ".apk") return "application/vnd.android.package-archive";
+            return "application/octet-stream";
         }
 
-        private bool SendImageBytesToPhone(string filename, string mime, byte[] bytes)
+        private bool SendFileBytesToPhone(string filename, string mime, byte[] bytes)
         {
             if (bytes == null || bytes.Length == 0 || bytes.Length > 20 * 1024 * 1024) return false;
             Dictionary<string, object> msg = new Dictionary<string, object>();
@@ -1118,7 +1356,38 @@ namespace PhoneB
             return _server.SendToPhone(msg);
         }
 
-        private void SendImageFilesToPhoneAsync(string[] filePaths)
+        private void EnqueueLocalSendFiles(string[] paths)
+        {
+            if (paths == null || paths.Length == 0) return;
+            for (int i = 0; i < paths.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(paths[i]) && !_queuedLocalSendFiles.Contains(paths[i]))
+                {
+                    _queuedLocalSendFiles.Add(paths[i]);
+                }
+            }
+            if (_localSendBatchTimer == null)
+            {
+                _localSendBatchTimer = new System.Windows.Forms.Timer();
+                _localSendBatchTimer.Interval = 200;
+                _localSendBatchTimer.Tick += delegate
+                {
+                    _localSendBatchTimer.Stop();
+                    _localSendBatchTimer.Dispose();
+                    _localSendBatchTimer = null;
+                    string[] batch = _queuedLocalSendFiles.ToArray();
+                    _queuedLocalSendFiles.Clear();
+                    if (batch.Length > 0) SendFilesToPhoneAsync(batch);
+                };
+            }
+            else
+            {
+                _localSendBatchTimer.Stop();
+            }
+            _localSendBatchTimer.Start();
+        }
+
+        private void SendFilesToPhoneAsync(string[] filePaths)
         {
             if (filePaths == null || filePaths.Length == 0) return;
             if (!_server.IsPhoneConnected)
@@ -1128,25 +1397,39 @@ namespace PhoneB
                     _popups.ShowPopup(new PopupPayload
                     {
                         Kind = PopupKind.App,
-                        Subtitle = "이미지 전송",
+                        Subtitle = "파일 전송",
                         Title = "폰 미연결",
                         Body = "연결된 스마트폰이 없습니다.",
+                        BypassFullscreenQuiet = true,
                         AutoCloseMs = 3000
                     });
                 }
                 return;
             }
 
+            string phoneVer = _server.ConnectedAppVersion ?? "";
+            bool phoneSupportsGeneralFiles = string.IsNullOrEmpty(phoneVer)
+                || UpdateChecker.CompareSemver(phoneVer, "1.3.0") >= 0;
+
             ThreadPool.QueueUserWorkItem(delegate
             {
-                int okCount = 0;
+                int okImg = 0;
+                int okDoc = 0;
                 int skippedLarge = 0;
+                int skippedDir = 0;
+                int skippedOldApk = 0;
                 string lastName = "";
+
                 for (int i = 0; i < filePaths.Length; i++)
                 {
                     string path = filePaths[i];
                     try
                     {
+                        if (Directory.Exists(path))
+                        {
+                            skippedDir++;
+                            continue;
+                        }
                         FileInfo fi = new FileInfo(path);
                         if (!fi.Exists) continue;
                         if (fi.Length == 0 || fi.Length > 20 * 1024 * 1024)
@@ -1154,45 +1437,83 @@ namespace PhoneB
                             skippedLarge++;
                             continue;
                         }
-                        byte[] bytes = File.ReadAllBytes(path);
                         string name = fi.Name;
-                        string mime = GuessImageMime(name);
-                        if (SendImageBytesToPhone(name, mime, bytes))
+                        string mime = GuessMimeType(name);
+                        bool isImg = IsImageFile(name, mime);
+                        if (!isImg && !phoneSupportsGeneralFiles)
                         {
-                            okCount++;
+                            skippedOldApk++;
+                            continue;
+                        }
+                        byte[] bytes = File.ReadAllBytes(path);
+                        if (SendFileBytesToPhone(name, mime, bytes))
+                        {
+                            if (isImg) okImg++; else okDoc++;
                             lastName = name;
                         }
                     }
                     catch { }
                 }
 
+                int totalOk = okImg + okDoc;
                 UiRun(delegate
                 {
                     if (_headless) return;
-                    string title = okCount > 0
-                        ? (okCount == 1 ? "폰 갤러리로 전송됨" : string.Format("사진 {0}장 폰 갤러리로 전송됨", okCount))
-                        : "이미지 전송 실패";
-                    string body = okCount > 0
-                        ? (okCount == 1 ? lastName : (lastName + " 외 " + (okCount - 1) + "장"))
-                        : (skippedLarge > 0 ? "20MB를 초과하는 이미지는 전송할 수 없습니다." : "전송 중 오류가 발생했습니다.");
+                    string subtitle = (okDoc > 0 && okImg == 0) ? "PC → 폰 파일" : ((okImg > 0 && okDoc == 0) ? "PC → 폰 이미지" : "PC → 폰 전송");
+                    string title;
+                    string body;
+                    if (totalOk > 0)
+                    {
+                        if (okDoc == 0)
+                            title = totalOk == 1 ? "폰 갤러리로 전송됨" : string.Format("사진 {0}장 폰 갤러리로 전송됨", totalOk);
+                        else if (okImg == 0)
+                            title = totalOk == 1 ? "폰 다운로드(PhoneB)로 전송됨" : string.Format("파일 {0}개 폰 다운로드로 전송됨", totalOk);
+                        else
+                            title = string.Format("파일 {0}개 폰으로 전송됨", totalOk);
+
+                        body = totalOk == 1 ? lastName : (lastName + " 외 " + (totalOk - 1) + "개");
+                        if (skippedOldApk > 0) body += " (일반 파일은 폰 앱 v1.3.0 업데이트 필요)";
+                    }
+                    else if (skippedOldApk > 0)
+                    {
+                        title = "폰 앱 업데이트 필요 (v1.3.0)";
+                        body = "일반 파일(PDF·ZIP 등)을 받으려면 폰 PhoneB 앱을 v1.3.0으로 업데이트하세요.";
+                    }
+                    else if (skippedDir > 0)
+                    {
+                        title = "폴더는 직접 전송 불가";
+                        body = "폴더는 ZIP으로 압축한 뒤 전송해 주세요.";
+                    }
+                    else if (skippedLarge > 0)
+                    {
+                        title = "파일 용량 초과 (최대 20MB)";
+                        body = "20MB 이하 파일만 전송할 수 있습니다.";
+                    }
+                    else
+                    {
+                        title = "파일 전송 실패";
+                        body = "전송 중 오류가 발생했습니다.";
+                    }
+
                     _popups.ShowPopup(new PopupPayload
                     {
                         Kind = PopupKind.App,
-                        Subtitle = "PC → 폰 이미지",
+                        Subtitle = subtitle,
                         Title = title,
                         Body = body,
-                        AutoCloseMs = 3500
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 3800
                     });
                 });
             });
         }
 
-        private void PickAndSendImagesToPhone()
+        private void PickAndSendFilesToPhone()
         {
             using (OpenFileDialog dlg = new OpenFileDialog())
             {
-                dlg.Title = "폰 갤러리로 보낼 이미지 선택 (최대 20MB)";
-                dlg.Filter = "이미지 파일|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.heic|모든 파일|*.*";
+                dlg.Title = "폰으로 보낼 이미지·파일 선택 (최대 20MB)";
+                dlg.Filter = "이미지·문서·모든 파일|*.*|이미지 파일|*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.heic|문서·압축 파일|*.pdf;*.docx;*.xlsx;*.pptx;*.hwp;*.txt;*.zip;*.7z";
                 dlg.Multiselect = true;
                 if (Directory.Exists(_store.Data.inbox_dir)) dlg.InitialDirectory = _store.Data.inbox_dir;
                 else
@@ -1202,18 +1523,18 @@ namespace PhoneB
                 }
                 if (dlg.ShowDialog() == DialogResult.OK && dlg.FileNames.Length > 0)
                 {
-                    SendImageFilesToPhoneAsync(dlg.FileNames);
+                    SendFilesToPhoneAsync(dlg.FileNames);
                 }
             }
         }
 
         private void SendCurrentClipboardToPhone()
         {
-            // 1) Explorer copied image file(s) (Ctrl+C on photo file)
-            List<string> droppedImages = _clipboard.GetCurrentClipboardImageFiles();
-            if (droppedImages.Count > 0)
+            // 1) Explorer copied file(s) (Ctrl+C on photo, PDF, ZIP, etc.)
+            List<string> droppedFiles = _clipboard.GetCurrentClipboardFiles();
+            if (droppedFiles.Count > 0)
             {
-                SendImageFilesToPhoneAsync(droppedImages.ToArray());
+                SendFilesToPhoneAsync(droppedFiles.ToArray());
                 return;
             }
 
@@ -1222,7 +1543,7 @@ namespace PhoneB
             if (pngBytes != null && pngBytes.Length > 0)
             {
                 string fname = "pc_clip_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
-                bool sentImg = SendImageBytesToPhone(fname, "image/png", pngBytes);
+                bool sentImg = SendFileBytesToPhone(fname, "image/png", pngBytes);
                 if (!_headless)
                 {
                     string sizeKb = string.Format("{0} KB", Math.Max(1, pngBytes.Length / 1024));
@@ -1232,6 +1553,7 @@ namespace PhoneB
                         Subtitle = "클립보드 이미지 전송",
                         Title = sentImg ? "폰 갤러리로 전송됨" : "폰 미연결",
                         Body = sentImg ? (fname + " (" + sizeKb + ")") : "연결된 스마트폰이 없습니다.",
+                        BypassFullscreenQuiet = true,
                         AutoCloseMs = 3500
                     });
                 }
@@ -1288,9 +1610,29 @@ namespace PhoneB
 
             _miSendClipNow = new ToolStripMenuItem("", null, delegate { SendCurrentClipboardToPhone(); });
             menu.Items.Add(_miSendClipNow);
-            menu.Items.Add("🖼️ 이미지 파일 폰 갤러리로 보내기...", null, delegate { PickAndSendImagesToPhone(); });
+            menu.Items.Add("📁 이미지·파일 폰으로 보내기...", null, delegate { PickAndSendFilesToPhone(); });
             _miHandoffUrlNow = new ToolStripMenuItem("", null, delegate { HandoffClipboardUrl(); });
             menu.Items.Add(_miHandoffUrlNow);
+            menu.Items.Add(new ToolStripSeparator());
+
+            _miPrivacyRoot = new ToolStripMenuItem("🔒 프라이버시 모드 (모든 알림 숨김)");
+            _miPrivacyOff = new ToolStripMenuItem("🔓 지금 해제", null, delegate { SetPrivacyMode(false, 0, true); });
+            _miPrivacyIndef = new ToolStripMenuItem("🔒 직접 끌 때까지 모든 알림 숨기기", null, delegate { SetPrivacyMode(true, 0, false); });
+            _miPrivacy15 = new ToolStripMenuItem("⏱️ 15분 동안 숨기기", null, delegate { SetPrivacyMode(true, 15, false); });
+            _miPrivacy30 = new ToolStripMenuItem("⏱️ 30분 동안 숨기기", null, delegate { SetPrivacyMode(true, 30, false); });
+            _miPrivacy60 = new ToolStripMenuItem("⏱️ 1시간 동안 숨기기", null, delegate { SetPrivacyMode(true, 60, false); });
+            _miPrivacy120 = new ToolStripMenuItem("⏱️ 2시간 동안 숨기기", null, delegate { SetPrivacyMode(true, 120, false); });
+            _miPrivacyRoot.DropDownItems.AddRange(new ToolStripItem[]
+            {
+                _miPrivacyOff,
+                new ToolStripSeparator(),
+                _miPrivacyIndef,
+                _miPrivacy15,
+                _miPrivacy30,
+                _miPrivacy60,
+                _miPrivacy120
+            });
+            menu.Items.Add(_miPrivacyRoot);
             menu.Items.Add(new ToolStripSeparator());
 
             menu.Items.Add("📱 QR로 폰 연결", null, delegate { OpenQrDialog(); });
@@ -1535,6 +1877,11 @@ namespace PhoneB
                 ToggleWindowsAutoStart();
             });
             menu.Items.Add(_miAutoStart);
+            _miContextMenu = new ToolStripMenuItem("🖱️ 탐색기 우클릭 '폰으로 전송' 메뉴", null, delegate
+            {
+                ToggleExplorerContextMenu();
+            });
+            menu.Items.Add(_miContextMenu);
             menu.Items.Add("⌨️ 단축키 설정...", null, delegate { OpenHotkeyDialog(); });
 
             menu.Items.Add("⚙ 설정 파일 열기", null, delegate
@@ -1635,7 +1982,175 @@ namespace PhoneB
             _miDnd.Checked = _store.Data.dnd_mode;
             _miRemoteEnabled.Checked = _store.Data.remote_enabled;
             if (_miAutoStart != null) _miAutoStart.Checked = IsWindowsAutoStartEnabled();
+            if (_miContextMenu != null) _miContextMenu.Checked = ShellContextMenu.IsRegistered();
+            RefreshPrivacyMenuState();
             RefreshHotkeyMenuLabels();
+        }
+
+        private int GetPrivacyRemainingSeconds()
+        {
+            if (!_privacyActive) return 0;
+            if (_privacyUntilUtc == DateTime.MinValue) return -1; // indefinite
+            int rem = (int)Math.Ceiling((_privacyUntilUtc - DateTime.UtcNow).TotalSeconds);
+            return rem > 0 ? rem : 0;
+        }
+
+        private void SetPrivacyMode(bool active, int durationMinutes, bool showOffToast)
+        {
+            if (_privacyTimer != null)
+            {
+                try { _privacyTimer.Stop(); _privacyTimer.Dispose(); } catch { }
+                _privacyTimer = null;
+            }
+
+            if (active)
+            {
+                _privacyActive = true;
+                _privacyPresetMin = durationMinutes;
+                _privacyUntilUtc = durationMinutes > 0
+                    ? DateTime.UtcNow.AddMinutes(durationMinutes)
+                    : DateTime.MinValue;
+                _server.PrivacyModeActive = true;
+                _server.PrivacyRemainingSec = durationMinutes > 0 ? durationMinutes * 60 : -1;
+
+                // Instantly wipe every open popup card off screen for immediate privacy!
+                _popups.DismissAll();
+
+                if (durationMinutes > 0)
+                {
+                    _privacyTimer = new System.Windows.Forms.Timer();
+                    _privacyTimer.Interval = 15000;
+                    _privacyTimer.Tick += delegate
+                    {
+                        int remSec = GetPrivacyRemainingSeconds();
+                        if (remSec <= 0)
+                        {
+                            SetPrivacyMode(false, 0, true);
+                        }
+                        else
+                        {
+                            _server.PrivacyRemainingSec = remSec;
+                            RefreshPrivacyMenuState();
+                            UpdateTrayStatus(_server.ConnectedDeviceName, _server.PhoneBatteryPct, _server.PhoneCharging);
+                        }
+                    };
+                    _privacyTimer.Start();
+                }
+
+                SafeLog.Info(durationMinutes > 0
+                    ? ("Privacy mode enabled for " + durationMinutes + " min")
+                    : "Privacy mode enabled (indefinite)");
+            }
+            else
+            {
+                bool wasActive = _privacyActive;
+                _privacyActive = false;
+                _privacyPresetMin = 0;
+                _privacyUntilUtc = DateTime.MinValue;
+                _server.PrivacyModeActive = false;
+                _server.PrivacyRemainingSec = 0;
+                SafeLog.Info("Privacy mode disabled");
+
+                if (wasActive && showOffToast && !_headless)
+                {
+                    _popups.ShowPopup(new PopupPayload
+                    {
+                        Kind = PopupKind.App,
+                        Subtitle = "프라이버시 모드",
+                        Title = "프라이버시 모드 해제됨",
+                        Body = "이제 스마트폰 알림과 인증번호가 정상 표시됩니다.",
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 3000
+                    });
+                }
+            }
+
+            RefreshPrivacyMenuState();
+            UpdateTrayStatus(_server.ConnectedDeviceName, _server.PhoneBatteryPct, _server.PhoneCharging);
+        }
+
+        private void RefreshPrivacyMenuState()
+        {
+            if (_headless || _miPrivacyRoot == null) return;
+            string hk = HotkeySpec.FormatDisplay(_store.Data.hotkey_toggle_privacy);
+            string hkSuffix = hk == "없음" ? "" : (" (" + hk + ")");
+
+            if (_privacyActive)
+            {
+                int remSec = GetPrivacyRemainingSeconds();
+                string remLabel = remSec < 0
+                    ? "켜짐"
+                    : string.Format("{0}분 남음", Math.Max(1, (int)Math.Ceiling(remSec / 60.0)));
+                _miPrivacyRoot.Text = "🔒 프라이버시 모드 ON · " + remLabel + hkSuffix;
+                _miPrivacyRoot.Checked = true;
+                _miPrivacyOff.Enabled = true;
+                _miPrivacyOff.Text = remSec < 0 ? "🔓 지금 해제" : ("🔓 지금 해제 (" + remLabel + ")");
+                _miPrivacyIndef.Checked = (_privacyPresetMin == 0);
+                _miPrivacy15.Checked = (_privacyPresetMin == 15);
+                _miPrivacy30.Checked = (_privacyPresetMin == 30);
+                _miPrivacy60.Checked = (_privacyPresetMin == 60);
+                _miPrivacy120.Checked = (_privacyPresetMin == 120);
+            }
+            else
+            {
+                _miPrivacyRoot.Text = "🔒 프라이버시 모드 (모든 알림 숨김)" + hkSuffix;
+                _miPrivacyRoot.Checked = false;
+                _miPrivacyOff.Enabled = false;
+                _miPrivacyOff.Text = "🔓 꺼짐 (알림 정상 수신 중)";
+                _miPrivacyIndef.Checked = false;
+                _miPrivacy15.Checked = false;
+                _miPrivacy30.Checked = false;
+                _miPrivacy60.Checked = false;
+                _miPrivacy120.Checked = false;
+            }
+        }
+
+        private void ToggleExplorerContextMenu()
+        {
+            try
+            {
+                bool currentlyOn = ShellContextMenu.IsRegistered();
+                if (currentlyOn)
+                {
+                    ShellContextMenu.Unregister();
+                    _popups.ShowPopup(new PopupPayload
+                    {
+                        Kind = PopupKind.App,
+                        Subtitle = "탐색기 우클릭 메뉴",
+                        Title = "우클릭 메뉴에서 제거됨",
+                        Body = "'PhoneB로 폰에 전송' 항목을 우클릭 메뉴에서 숨겼습니다.",
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 3500
+                    });
+                }
+                else
+                {
+                    string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                    ShellContextMenu.Register(exePath);
+                    _popups.ShowPopup(new PopupPayload
+                    {
+                        Kind = PopupKind.App,
+                        Subtitle = "탐색기 우클릭 메뉴",
+                        Title = "'PhoneB로 폰에 전송' 등록 완료",
+                        Body = "이제 이미지나 파일을 우클릭해 바로 폰으로 보낼 수 있습니다.",
+                        BypassFullscreenQuiet = true,
+                        AutoCloseMs = 4500
+                    });
+                }
+                RefreshMenuChecks();
+            }
+            catch (Exception ex)
+            {
+                _popups.ShowPopup(new PopupPayload
+                {
+                    Kind = PopupKind.App,
+                    Subtitle = "탐색기 우클릭 메뉴",
+                    Title = "우클릭 메뉴 설정 실패",
+                    Body = ex.Message,
+                    BypassFullscreenQuiet = true,
+                    AutoCloseMs = 4000
+                });
+            }
         }
 
         private void RefreshHotkeyMenuLabels()
@@ -1644,8 +2159,8 @@ namespace PhoneB
             {
                 string hk = HotkeySpec.FormatDisplay(_store.Data.hotkey_send_clipboard);
                 _miSendClipNow.Text = hk == "없음"
-                    ? "📤 현재 PC 클립보드(텍스트·캡처) 폰으로 보내기"
-                    : ("📤 현재 PC 클립보드(텍스트·캡처) 폰으로 보내기 (" + hk + ")");
+                    ? "📤 현재 PC 클립보드(텍스트·캡처·파일) 폰으로 보내기"
+                    : ("📤 현재 PC 클립보드(텍스트·캡처·파일) 폰으로 보내기 (" + hk + ")");
             }
             if (_miHandoffUrlNow != null)
             {
@@ -1654,6 +2169,7 @@ namespace PhoneB
                     ? "🔗 클립보드 URL 폰으로 열기"
                     : ("🔗 클립보드 URL 폰으로 열기 (" + hk + ")");
             }
+            RefreshPrivacyMenuState();
         }
 
         private void OpenHotkeyDialog()
@@ -1669,18 +2185,22 @@ namespace PhoneB
                 PopupTheme.Resolve(_store.Data.ui_theme),
                 _store.Data.hotkey_send_clipboard,
                 _store.Data.hotkey_handoff_url,
-                delegate(string sendSpec, string urlSpec)
+                _store.Data.hotkey_toggle_privacy,
+                delegate(string sendSpec, string urlSpec, string privSpec)
                 {
                     string prevSend = _store.Data.hotkey_send_clipboard;
                     string prevUrl = _store.Data.hotkey_handoff_url;
+                    string prevPriv = _store.Data.hotkey_toggle_privacy;
                     _store.Data.hotkey_send_clipboard = sendSpec;
                     _store.Data.hotkey_handoff_url = urlSpec;
+                    _store.Data.hotkey_toggle_privacy = privSpec;
                     string err;
                     bool ok = _clipboard.ApplyHotkeys(out err);
                     if (!ok)
                     {
                         _store.Data.hotkey_send_clipboard = prevSend;
                         _store.Data.hotkey_handoff_url = prevUrl;
+                        _store.Data.hotkey_toggle_privacy = prevPriv;
                         _clipboard.SuspendHotkeys();
                         return err;
                     }
@@ -1692,7 +2212,9 @@ namespace PhoneB
                         Kind = PopupKind.App,
                         Subtitle = "단축키 설정",
                         Title = "단축키가 저장되었습니다",
-                        Body = "클립보드 전송: " + HotkeySpec.FormatDisplay(sendSpec) + "  ·  URL 열기: " + HotkeySpec.FormatDisplay(urlSpec),
+                        Body = "전송: " + HotkeySpec.FormatDisplay(sendSpec)
+                            + "  ·  URL: " + HotkeySpec.FormatDisplay(urlSpec)
+                            + "  ·  프라이버시: " + HotkeySpec.FormatDisplay(privSpec),
                         BypassFullscreenQuiet = true,
                         AutoCloseMs = 3500
                     });
@@ -1798,7 +2320,21 @@ namespace PhoneB
             {
                 _miStatus.Text = "⛔ 원격 접속 차단됨";
                 _trayIcon.Text = "PhoneB — 원격 차단됨";
-                ReplaceTrayIcon(Color.FromArgb(244, 63, 94));
+                ReplaceTrayIcon(Color.FromArgb(244, 63, 94), false);
+            }
+            else if (_privacyActive)
+            {
+                int remSec = GetPrivacyRemainingSeconds();
+                string remStr = remSec < 0
+                    ? "직접 끌 때까지"
+                    : string.Format("{0}분 남음", Math.Max(1, (int)Math.Ceiling(remSec / 60.0)));
+                string connStr = _server.IsPhoneConnected
+                    ? ((string.IsNullOrEmpty(devName) ? "Android" : devName) + (bat >= 0 ? (" · " + bat + "%") : ""))
+                    : "대기 중";
+                _miStatus.Text = "🔒 프라이버시 (" + remStr + ") · " + connStr;
+                string tip = "PhoneB 🔒 프라이버시 (" + remStr + ")";
+                _trayIcon.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
+                ReplaceTrayIcon(Color.FromArgb(168, 85, 247), true);
             }
             else if (_server.IsPhoneConnected)
             {
@@ -1808,13 +2344,13 @@ namespace PhoneB
                 _miStatus.Text = label;
                 string tip = "PhoneB " + label;
                 _trayIcon.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
-                ReplaceTrayIcon(Color.FromArgb(16, 185, 129));
+                ReplaceTrayIcon(Color.FromArgb(16, 185, 129), false);
             }
             else
             {
                 _miStatus.Text = "⚪ 폰 연결 대기 중";
                 _trayIcon.Text = "PhoneB — 폰 연결 대기 중";
-                ReplaceTrayIcon(Color.FromArgb(148, 163, 184));
+                ReplaceTrayIcon(Color.FromArgb(148, 163, 184), false);
             }
         }
 
@@ -1840,30 +2376,42 @@ namespace PhoneB
             catch { }
         }
 
-        private void ReplaceTrayIcon(Color dotColor)
+        private void ReplaceTrayIcon(Color dotColor, bool privacyMode)
         {
             Icon old = _trayIcon.Icon;
-            _trayIcon.Icon = CreateTrayIcon(dotColor);
+            _trayIcon.Icon = CreateTrayIcon(dotColor, privacyMode);
             if (old != null) old.Dispose();
         }
 
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern bool DestroyIcon(IntPtr handle);
 
-        private static Icon CreateTrayIcon(Color dotColor)
+        private static Icon CreateTrayIcon(Color dotColor, bool privacyMode)
         {
             using (Bitmap bmp = new Bitmap(32, 32))
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.Clear(Color.Transparent);
+                Color borderCol = privacyMode ? Color.FromArgb(192, 132, 252) : Color.FromArgb(56, 189, 248);
                 using (SolidBrush bg = new SolidBrush(Color.FromArgb(15, 23, 42)))
-                using (Pen border = new Pen(Color.FromArgb(56, 189, 248), 2.5f))
+                using (Pen border = new Pen(borderCol, 2.5f))
                 using (SolidBrush dot = new SolidBrush(dotColor))
                 {
                     g.FillRectangle(bg, 6, 3, 20, 26);
                     g.DrawRectangle(border, 6, 3, 20, 26);
-                    g.FillEllipse(dot, 12, 11, 8, 8);
+                    if (privacyMode)
+                    {
+                        using (Pen lockPen = new Pen(Color.FromArgb(245, 208, 254), 2.2f))
+                        {
+                            g.DrawArc(lockPen, 12, 9, 8, 8, 180, 180);
+                            g.FillRectangle(dot, 10, 14, 12, 9);
+                        }
+                    }
+                    else
+                    {
+                        g.FillEllipse(dot, 12, 11, 8, 8);
+                    }
                 }
                 IntPtr hIcon = bmp.GetHicon();
                 try
@@ -1879,6 +2427,8 @@ namespace PhoneB
 
         protected override void ExitThreadCore()
         {
+            try { if (_localSendBatchTimer != null) { _localSendBatchTimer.Stop(); _localSendBatchTimer.Dispose(); _localSendBatchTimer = null; } } catch { }
+            try { if (_privacyTimer != null) { _privacyTimer.Stop(); _privacyTimer.Dispose(); _privacyTimer = null; } } catch { }
             try { if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); } } catch { }
             try { _popups.Dispose(); } catch { }
             try { _clipboard.Dispose(); } catch { }
@@ -1904,9 +2454,12 @@ namespace PhoneB
             bool replace = false;
             bool headless = false;
             bool enableTestApi = false;
+            bool registerCtx = false;
+            bool unregisterCtx = false;
             string customConfig = null;
             int customPort = 0;
             string updatedFrom = null;
+            List<string> sendFilePaths = new List<string>();
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -1915,11 +2468,33 @@ namespace PhoneB
                 else if (a == "--replace") replace = true;
                 else if (a == "--headless") headless = true;
                 else if (a == "--enable-test-api") enableTestApi = true;
+                else if (a == "--register-context-menu") registerCtx = true;
+                else if (a == "--unregister-context-menu") unregisterCtx = true;
                 else if (a == "--config" && i + 1 < args.Length) customConfig = args[++i];
                 else if (a == "--port" && i + 1 < args.Length) int.TryParse(args[++i], out customPort);
                 else if (a == "--updated-from" && i + 1 < args.Length) updatedFrom = args[++i];
+                else if (a == "--send-file" && i + 1 < args.Length) sendFilePaths.Add(args[++i]);
                 else if (a == "--test-otp") return RunOtpCliTest();
                 else if (a == "--test-monitor") return RunMonitorCliTest();
+            }
+
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            string defaultCfgPath = Path.Combine(exeDir, "config.json");
+            string configPath = string.IsNullOrEmpty(customConfig) ? defaultCfgPath : customConfig;
+
+            if (sendFilePaths.Count > 0)
+            {
+                return ShellContextMenu.SendFilesViaLocalIpc(configPath, customPort, sendFilePaths);
+            }
+            if (registerCtx)
+            {
+                ShellContextMenu.Register(Process.GetCurrentProcess().MainModule.FileName);
+                return 0;
+            }
+            if (unregisterCtx)
+            {
+                ShellContextMenu.Unregister();
+                return 0;
             }
 
             if (!string.IsNullOrEmpty(updatedFrom))
@@ -1927,9 +2502,6 @@ namespace PhoneB
                 UpdateChecker.CleanupStagedUpdateFileAsync(updatedFrom);
             }
 
-            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
-            string defaultCfgPath = Path.Combine(exeDir, "config.json");
-            string configPath = string.IsNullOrEmpty(customConfig) ? defaultCfgPath : customConfig;
             bool justUpdated = !string.IsNullOrEmpty(updatedFrom);
             bool isFirstRun = !File.Exists(configPath) && !replace && !justUpdated;
 
@@ -2073,6 +2645,12 @@ namespace PhoneB
             res["hotkey_parse_bare_c_rejected"] = !HotkeySpec.TryParse("C", out hkM, out hkV, out hkNorm);
             res["hotkey_parse_f8_allowed"] = HotkeySpec.TryParse("F8", out hkM, out hkV, out hkNorm) ? hkNorm : "FAIL";
             res["hotkey_parse_none"] = HotkeySpec.FormatDisplay("None");
+            res["mime_pdf"] = TrayHost.GuessMimeType("report.pdf");
+            res["mime_zip"] = TrayHost.GuessMimeType("archive.zip");
+            res["mime_mp4"] = TrayHost.GuessMimeType("clip.mp4");
+            res["mime_png"] = TrayHost.GuessMimeType("photo.PNG");
+            res["is_img_pdf"] = TrayHost.IsImageFile("report.pdf", "application/pdf");
+            res["is_img_png"] = TrayHost.IsImageFile("photo.png", "image/png");
             using (StreamWriter sw = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
             {
                 sw.Write(ConfigStore.CreateSerializer().Serialize(res));

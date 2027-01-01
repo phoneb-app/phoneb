@@ -120,6 +120,7 @@ namespace PhoneB
         private const int WM_HOTKEY = 0x0312;
         private const int HOTKEY_HANDOFF_ID = 0x4801;
         private const int HOTKEY_SEND_CLIP_ID = 0x4802;
+        private const int HOTKEY_PRIVACY_ID = 0x4803;
         private const int MaxTextBytes = 256 * 1024;
         private const int MaxImageBytes = 5 * 1024 * 1024;
 
@@ -159,6 +160,7 @@ namespace PhoneB
         public event Action<string, string, string, string> OnLocalClipboardChanged; // kind, text, imageB64, sha256
         public event Action OnHandoffHotkeyPressed;
         public event Action OnSendClipboardHotkeyPressed;
+        public event Action OnPrivacyHotkeyPressed;
 
         public ClipboardBridge(ConfigStore store)
         {
@@ -185,6 +187,7 @@ namespace PhoneB
             if (Handle == IntPtr.Zero) return;
             try { InputHelper.UnregisterHotKey(Handle, HOTKEY_SEND_CLIP_ID); } catch { }
             try { InputHelper.UnregisterHotKey(Handle, HOTKEY_HANDOFF_ID); } catch { }
+            try { InputHelper.UnregisterHotKey(Handle, HOTKEY_PRIVACY_ID); } catch { }
         }
 
         public bool ApplyHotkeys(out string errorMessage)
@@ -194,6 +197,7 @@ namespace PhoneB
 
             try { InputHelper.UnregisterHotKey(Handle, HOTKEY_SEND_CLIP_ID); } catch { }
             try { InputHelper.UnregisterHotKey(Handle, HOTKEY_HANDOFF_ID); } catch { }
+            try { InputHelper.UnregisterHotKey(Handle, HOTKEY_PRIVACY_ID); } catch { }
 
             List<string> failed = new List<string>();
             uint sendMods, sendVk;
@@ -213,6 +217,16 @@ namespace PhoneB
                 if (!InputHelper.RegisterHotKey(Handle, HOTKEY_HANDOFF_ID, urlMods, urlVk))
                 {
                     failed.Add("URL 열기(" + urlNorm + ")");
+                }
+            }
+
+            uint privMods, privVk;
+            string privNorm;
+            if (HotkeySpec.TryParse(_store.Data.hotkey_toggle_privacy, out privMods, out privVk, out privNorm))
+            {
+                if (!InputHelper.RegisterHotKey(Handle, HOTKEY_PRIVACY_ID, privMods, privVk))
+                {
+                    failed.Add("프라이버시 모드(" + privNorm + ")");
                 }
             }
 
@@ -243,6 +257,11 @@ namespace PhoneB
                 else if (id == HOTKEY_SEND_CLIP_ID)
                 {
                     Action cb = OnSendClipboardHotkeyPressed;
+                    if (cb != null) cb();
+                }
+                else if (id == HOTKEY_PRIVACY_ID)
+                {
+                    Action cb = OnPrivacyHotkeyPressed;
                     if (cb != null) cb();
                 }
             }
@@ -476,6 +495,25 @@ namespace PhoneB
             return null;
         }
 
+        public List<string> GetCurrentClipboardFiles()
+        {
+            List<string> files = new List<string>();
+            try
+            {
+                if (!Clipboard.ContainsFileDropList()) return files;
+                System.Collections.Specialized.StringCollection list = Clipboard.GetFileDropList();
+                if (list == null) return files;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    string path = list[i];
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path)) continue;
+                    files.Add(path);
+                }
+            }
+            catch { }
+            return files;
+        }
+
         public List<string> GetCurrentClipboardImageFiles()
         {
             List<string> files = new List<string>();
@@ -546,6 +584,7 @@ namespace PhoneB
                 try { RemoveClipboardFormatListener(Handle); } catch { }
                 try { InputHelper.UnregisterHotKey(Handle, HOTKEY_HANDOFF_ID); } catch { }
                 try { InputHelper.UnregisterHotKey(Handle, HOTKEY_SEND_CLIP_ID); } catch { }
+                try { InputHelper.UnregisterHotKey(Handle, HOTKEY_PRIVACY_ID); } catch { }
                 try { DestroyHandle(); } catch { }
             }
         }

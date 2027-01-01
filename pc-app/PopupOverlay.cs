@@ -1424,38 +1424,65 @@ namespace PhoneB
             else if (Payload.Kind == PopupKind.File)
             {
                 int y = S(94);
-                FluentButton viewBtn = new FluentButton("바로 보기", _theme.FileBtnBg, _theme.FileBtnHover,
-                    _theme.FileBtnFg, Color.Transparent, true, DpiScale);
-                viewBtn.SetBounds(S(16), y, S(114), S(30));
-                viewBtn.Click += delegate
+                if (Payload.IsImage)
                 {
-                    Action<string> cb = OnFileOpen;
-                    if (cb != null) cb(Payload.FilePath);
-                    BeginFadeOutClose();
-                };
-                Controls.Add(viewBtn);
+                    FluentButton viewBtn = new FluentButton("바로 보기", _theme.FileBtnBg, _theme.FileBtnHover,
+                        _theme.FileBtnFg, Color.Transparent, true, DpiScale);
+                    viewBtn.SetBounds(S(16), y, S(114), S(30));
+                    viewBtn.Click += delegate
+                    {
+                        Action<string> cb = OnFileOpen;
+                        if (cb != null) cb(Payload.FilePath);
+                        BeginFadeOutClose();
+                    };
+                    Controls.Add(viewBtn);
 
-                FluentButton copyImgBtn = new FluentButton("이미지 복사", _theme.SecondaryBtn, _theme.SecondaryHover,
-                    _theme.FileCopyFg, _theme.SecondaryBorder, false, DpiScale);
-                copyImgBtn.SetBounds(S(138), y, S(118), S(30));
-                copyImgBtn.Click += delegate
-                {
-                    Action<string> cb = OnFileCopyImage;
-                    if (cb != null) cb(Payload.FilePath);
-                    copyImgBtn.Text = "복사됨 ✓";
-                };
-                Controls.Add(copyImgBtn);
+                    FluentButton copyImgBtn = new FluentButton("이미지 복사", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.FileCopyFg, _theme.SecondaryBorder, false, DpiScale);
+                    copyImgBtn.SetBounds(S(138), y, S(118), S(30));
+                    copyImgBtn.Click += delegate
+                    {
+                        Action<string> cb = OnFileCopyImage;
+                        if (cb != null) cb(Payload.FilePath);
+                        copyImgBtn.Text = "복사됨 ✓";
+                    };
+                    Controls.Add(copyImgBtn);
 
-                FluentButton folderBtn = new FluentButton("폴더", _theme.SecondaryBtn, _theme.SecondaryHover,
-                    _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
-                folderBtn.SetBounds(S(264), y, S(88), S(30));
-                folderBtn.Click += delegate
+                    FluentButton folderBtn = new FluentButton("폴더", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                    folderBtn.SetBounds(S(264), y, S(88), S(30));
+                    folderBtn.Click += delegate
+                    {
+                        Action<string> cb = OnFileRevealFolder;
+                        if (cb != null) cb(Payload.FilePath);
+                        BeginFadeOutClose();
+                    };
+                    Controls.Add(folderBtn);
+                }
+                else
                 {
-                    Action<string> cb = OnFileRevealFolder;
-                    if (cb != null) cb(Payload.FilePath);
-                    BeginFadeOutClose();
-                };
-                Controls.Add(folderBtn);
+                    FluentButton openBtn = new FluentButton("파일 열기", _theme.FileBtnBg, _theme.FileBtnHover,
+                        _theme.FileBtnFg, Color.Transparent, true, DpiScale);
+                    openBtn.SetBounds(S(16), y, S(164), S(30));
+                    openBtn.Click += delegate
+                    {
+                        Action<string> cb = OnFileOpen;
+                        if (cb != null) cb(Payload.FilePath);
+                        BeginFadeOutClose();
+                    };
+                    Controls.Add(openBtn);
+
+                    FluentButton folderBtn = new FluentButton("폴더 열기", _theme.SecondaryBtn, _theme.SecondaryHover,
+                        _theme.TextPrimary, _theme.SecondaryBorder, false, DpiScale);
+                    folderBtn.SetBounds(S(188), y, S(164), S(30));
+                    folderBtn.Click += delegate
+                    {
+                        Action<string> cb = OnFileRevealFolder;
+                        if (cb != null) cb(Payload.FilePath);
+                        BeginFadeOutClose();
+                    };
+                    Controls.Add(folderBtn);
+                }
             }
             else if (Payload.Kind == PopupKind.Update)
             {
@@ -1693,15 +1720,26 @@ namespace PhoneB
                 }
                 else if (kind == PopupKind.File)
                 {
-                    g.DrawRectangle(p, cx - 5f * sc, cy - 4.5f * sc, 10f * sc, 9f * sc);
-                    g.DrawLines(p, new PointF[]
+                    if (Payload != null && !Payload.IsImage)
                     {
-                        new PointF(cx - 4f * sc, cy + 3f * sc),
-                        new PointF(cx - 1.2f * sc, cy - 0.5f * sc),
-                        new PointF(cx + 1.2f * sc, cy + 1.5f * sc),
-                        new PointF(cx + 3f * sc, cy - 1f * sc),
-                        new PointF(cx + 4.5f * sc, cy + 3f * sc)
-                    });
+                        // Clean document icon for general files
+                        g.DrawRectangle(p, cx - 4.2f * sc, cy - 5.2f * sc, 8.4f * sc, 10.4f * sc);
+                        g.DrawLine(p, cx - 2.2f * sc, cy - 1.5f * sc, cx + 2.2f * sc, cy - 1.5f * sc);
+                        g.DrawLine(p, cx - 2.2f * sc, cy + 1.2f * sc, cx + 2.2f * sc, cy + 1.2f * sc);
+                        g.DrawLine(p, cx - 2.2f * sc, cy + 3.5f * sc, cx + 0.8f * sc, cy + 3.5f * sc);
+                    }
+                    else
+                    {
+                        g.DrawRectangle(p, cx - 5f * sc, cy - 4.5f * sc, 10f * sc, 9f * sc);
+                        g.DrawLines(p, new PointF[]
+                        {
+                            new PointF(cx - 4f * sc, cy + 3f * sc),
+                            new PointF(cx - 1.2f * sc, cy - 0.5f * sc),
+                            new PointF(cx + 1.2f * sc, cy + 1.5f * sc),
+                            new PointF(cx + 3f * sc, cy - 1f * sc),
+                            new PointF(cx + 4.5f * sc, cy + 3f * sc)
+                        });
+                    }
                 }
                 else if (kind == PopupKind.Update)
                 {
@@ -2073,6 +2111,16 @@ namespace PhoneB
                 {
                     _cards[i].BeginFadeOutClose();
                 }
+            }
+        }
+
+        public void DismissAll()
+        {
+            List<PopupCardForm> snap = new List<PopupCardForm>(_cards);
+            _cards.Clear();
+            for (int i = 0; i < snap.Count; i++)
+            {
+                try { snap[i].CloseCard(); } catch { }
             }
         }
 

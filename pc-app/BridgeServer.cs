@@ -116,7 +116,7 @@ namespace PhoneB
 
     internal sealed class BridgeServer : IDisposable
     {
-        private const int MaxWsPayloadBytes = 30 * 1024 * 1024;
+        private const int MaxWsPayloadBytes = 36 * 1024 * 1024;
         private const int MaxHttpHeaderBytes = 32 * 1024;
         private const int MaxHttpBodyBytes = 64 * 1024;
         private const string WsMagicGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -136,8 +136,11 @@ namespace PhoneB
         private readonly object _phoneLock = new object();
         private WsSession _phoneSession;
         public string ConnectedDeviceName { get; private set; }
+        public string ConnectedAppVersion { get; private set; }
         public int PhoneBatteryPct { get; private set; }
         public bool PhoneCharging { get; private set; }
+        public volatile bool PrivacyModeActive = false;
+        public volatile int PrivacyRemainingSec = 0;
 
         private readonly object _extLock = new object();
         private readonly List<WsSession> _extSessions = new List<WsSession>();
@@ -162,12 +165,14 @@ namespace PhoneB
         public event Action<string> OnExtOtpUsed;
         public event Action<string, string> OnExtHandoffUrl;
         public event Action<string> OnPairingCompleted;
+        public event Action<string[]> OnLocalSendFiles;
 
         public BridgeServer(ConfigStore store, bool enableTestApi)
         {
             _store = store;
             _enableTestApi = enableTestApi;
             ConnectedDeviceName = "";
+            ConnectedAppVersion = "";
             PhoneBatteryPct = -1;
             PhoneCharging = false;
         }
@@ -573,6 +578,7 @@ namespace PhoneB
                 old = _phoneSession;
                 _phoneSession = null;
                 ConnectedDeviceName = "";
+                ConnectedAppVersion = "";
                 PhoneBatteryPct = -1;
             }
             if (old != null) old.SendClose(1000, reason ?? "disconnect");
@@ -717,6 +723,13 @@ namespace PhoneB
                 if (req.Path == "/api/ext/handoff" && req.Method == "POST")
                 {
                     HandleExtHandoff(stream, req, isTrueLocal);
+                    client.Close();
+                    return;
+                }
+
+                if (req.Path == "/api/local/send-file" && req.Method == "POST")
+                {
+                    HandleLocalSendFile(stream, req, isTrueLocal);
                     client.Close();
                     return;
                 }
@@ -917,6 +930,9 @@ namespace PhoneB
             res["popup_position"] = _store.Data.popup_position;
             res["ui_theme"] = _store.Data.ui_theme;
             res["fullscreen_quiet_mode"] = _store.Data.fullscreen_quiet_mode;
+            res["privacy_mode"] = PrivacyModeActive;
+            res["privacy_remaining_sec"] = PrivacyRemainingSec;
+            res["app_version"] = ConnectedAppVersion ?? "";
             WriteJsonResponse(stream, 200, "OK", ConfigStore.CreateSerializer().Serialize(res), null);
         }
 
@@ -1222,6 +1238,69 @@ namespace PhoneB
             WriteJsonResponse(stream, 200, "OK", "{\"ok\":true}", corsOrigin);
         }
 
+        private void HandleLocalSendFile(NetworkStream stream, HttpReq req, bool isTrueLocal)
+        {
+            if (!isTrueLocal)
+            {
+                WriteJsonResponse(stream, 404, "Not Found", "{\"error\":\"not_found\"}", null);
+                return;
+            }
+            // Reject any request carrying a browser Origin header so web pages/extensions cannot trigger local file reads
+            string origin;
+            if (req.Headers.TryGetValue("origin", out origin) && !string.IsNullOrEmpty(origin))
+            {
+                WriteJsonResponse(stream, 403, "Forbidden", "{\"ok\":false,\"error\":\"origin_forbidden\"}", null);
+                return;
+            }
+
+            string corsOrigin;
+            if (!VerifyExtHttpAuth(req, out corsOrigin))
+            {
+                WriteJsonResponse(stream, 401, "Unauthorized", "{\"ok\":false,\"error\":\"unauthorized\"}", null);
+                return;
+            }
+
+            Dictionary<string, object> body = null;
+            try { body = ConfigStore.CreateSerializer().Deserialize<Dictionary<string, object>>(req.Body ?? ""); }
+            catch { }
+
+            List<string> paths = new List<string>();
+            if (body != null)
+            {
+                string single = GetStr(body, "path");
+                if (!string.IsNullOrEmpty(single)) paths.Add(single);
+
+                object arrObj;
+                if (body.TryGetValue("paths", out arrObj) && arrObj is System.Collections.ArrayList)
+                {
+                    System.Collections.ArrayList arr = (System.Collections.ArrayList)arrObj;
+                    for (int i = 0; i < arr.Count; i++)
+                    {
+                        if (arr[i] != null)
+                        {
+                            string p = arr[i].ToString();
+                            if (!string.IsNullOrEmpty(p) && !paths.Contains(p)) paths.Add(p);
+                        }
+                    }
+                }
+            }
+
+            if (paths.Count == 0)
+            {
+                WriteJsonResponse(stream, 400, "Bad Request", "{\"ok\":false,\"error\":\"missing_path\"}", null);
+                return;
+            }
+
+            Action<string[]> cb = OnLocalSendFiles;
+            if (cb != null) cb(paths.ToArray());
+
+            Dictionary<string, object> res = new Dictionary<string, object>();
+            res["ok"] = true;
+            res["queued"] = paths.Count;
+            res["phone_connected"] = IsPhoneConnected;
+            WriteJsonResponse(stream, 200, "OK", ConfigStore.CreateSerializer().Serialize(res), null);
+        }
+
         private void HandlePhoneWebSocket(TcpClient client, NetworkStream stream, HttpReq req, string clientIp)
         {
             string authHeader, tsStr, sig, wsKey;
@@ -1324,9 +1403,11 @@ namespace PhoneB
             if (type == "hello")
             {
                 string dev = GetStr(msg, "device_name");
+                string appVer = GetStr(msg, "app_version");
                 int bat = GetInt(msg, "battery_pct", -1);
                 bool chg = GetBool(msg, "charging", false);
                 if (!string.IsNullOrEmpty(dev)) ConnectedDeviceName = dev;
+                if (!string.IsNullOrEmpty(appVer)) ConnectedAppVersion = appVer;
                 if (bat >= 0) PhoneBatteryPct = bat;
                 PhoneCharging = chg;
                 BroadcastExtPhoneStatus(true, PhoneBatteryPct);

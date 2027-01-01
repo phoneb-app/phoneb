@@ -74,4 +74,20 @@ class ProtocolModelsTest {
         assertEquals("ringing", call.getString("state"))
         assertEquals("홍길동", call.getString("contact_name"))
     }
+
+    @Test
+    fun fileRouting_imagesVsGeneralFiles() {
+        assertTrue(ProtocolModels.isImageFile("photo.png", "image/png"))
+        assertTrue(ProtocolModels.isImageFile("제목 없는 디자인 (1).PNG", "application/octet-stream"))
+        assertTrue(ProtocolModels.isImageFile("photo.heic", ""))
+        assertFalse(ProtocolModels.isImageFile("report.pdf", "application/pdf"))
+        assertFalse(ProtocolModels.isImageFile("archive.zip", "application/zip"))
+        assertFalse(ProtocolModels.isImageFile("video.mp4", "video/mp4"))
+
+        assertEquals("application/pdf", ProtocolModels.guessMimeType("문서.pdf"))
+        assertEquals("application/zip", ProtocolModels.guessMimeType("backup.ZIP"))
+        assertEquals("video/mp4", ProtocolModels.guessMimeType("clip.mp4"))
+        assertEquals("image/png", ProtocolModels.guessMimeType("design.png"))
+        assertEquals("application/octet-stream", ProtocolModels.guessMimeType("unknown.xyz"))
+    }
 }

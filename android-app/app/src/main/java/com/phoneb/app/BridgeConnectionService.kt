@@ -136,6 +136,7 @@ class BridgeConnectionService : Service() {
         const val NOTIF_ID_RING = 3911
         const val NOTIF_ID_HANDOFF = 3912
         const val NOTIF_ID_IMAGE = 3913
+        const val NOTIF_ID_FILE = 3940
 
         const val ACTION_START = "com.phoneb.app.START"
         const val ACTION_RECONNECT = "com.phoneb.app.RECONNECT"
@@ -400,16 +401,24 @@ class BridgeConnectionService : Service() {
                     val b64 = obj.optString("image_b64")
                     val mime = obj.optString("mime", "image/png")
                     if (b64.isNotEmpty()) {
-                        saveIncomingImageToGallery("pc_clip_${System.currentTimeMillis()}.png", mime, b64)
+                        Thread {
+                            saveIncomingImageToGallery("pc_clip_${System.currentTimeMillis()}.png", mime, b64)
+                        }.start()
                     }
                 }
             }
             "share_file" -> {
-                val filename = obj.optString("filename", "pc_image_${System.currentTimeMillis()}.png")
-                val mime = obj.optString("mime", "image/png")
+                val filename = obj.optString("filename", "pc_file_${System.currentTimeMillis()}")
+                val mime = obj.optString("mime", "application/octet-stream")
                 val dataB64 = obj.optString("data_b64")
                 if (dataB64.isNotEmpty()) {
-                    saveIncomingImageToGallery(filename, mime, dataB64)
+                    Thread {
+                        if (ProtocolModels.isImageFile(filename, mime)) {
+                            saveIncomingImageToGallery(filename, mime, dataB64)
+                        } else {
+                            saveIncomingFileToDownloads(filename, mime, dataB64)
+                        }
+                    }.start()
                 }
             }
             "handoff_url" -> {
@@ -492,6 +501,80 @@ class BridgeConnectionService : Service() {
                 )
             }
             nm.notify(NOTIF_ID_IMAGE + ((System.currentTimeMillis() / 100L) % 20L).toInt(), builder.build())
+        } catch (_: Exception) {}
+    }
+
+    private fun saveIncomingFileToDownloads(filename: String, mime: String, dataB64: String) {
+        try {
+            val bytes = Base64.decode(dataB64, Base64.DEFAULT)
+            if (bytes.isEmpty() || bytes.size > 20 * 1024 * 1024) return
+
+            val safeName = filename.substringAfterLast('/').substringAfterLast('\\')
+                .ifBlank { "pc_file_${System.currentTimeMillis()}" }
+            val resolvedMime = if (mime.isNotBlank() && mime != "application/octet-stream") {
+                mime
+            } else {
+                ProtocolModels.guessMimeType(safeName)
+            }
+
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                put(MediaStore.Downloads.MIME_TYPE, resolvedMime)
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/PhoneB")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+
+            val resolver = contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(bytes)
+                    out.flush()
+                }
+                val doneValues = ContentValues().apply {
+                    put(MediaStore.Downloads.IS_PENDING, 0)
+                }
+                resolver.update(uri, doneValues, null, null)
+            } catch (e: Exception) {
+                try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+                return
+            }
+
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, resolvedMime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val pi = PendingIntent.getActivity(
+                this,
+                (System.currentTimeMillis() and 0x7FFF).toInt(),
+                viewIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val sizeStr = if (bytes.size >= 1024 * 1024) {
+                String.format("%.1f MB", bytes.size / (1024.0 * 1024.0))
+            } else {
+                "${(bytes.size / 1024).coerceAtLeast(1)} KB"
+            }
+            val titlePrefix = when {
+                resolvedMime.startsWith("video/") -> "🎬 PC에서 영상 도착"
+                resolvedMime.startsWith("audio/") -> "🎵 PC에서 오디오 도착"
+                resolvedMime == "application/pdf" || resolvedMime.startsWith("text/") -> "📄 PC에서 문서 도착"
+                resolvedMime.contains("zip") || resolvedMime.contains("7z") || resolvedMime.contains("rar") -> "📦 PC에서 압축파일 도착"
+                else -> "📁 PC에서 파일 도착"
+            }
+
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val notif = NotificationCompat.Builder(this, CHANNEL_ALERTS)
+                .setSmallIcon(R.drawable.ic_notif_pb)
+                .setContentTitle(titlePrefix)
+                .setContentText("$safeName ($sizeStr) · 다운로드(PhoneB)에 저장됨")
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(pi)
+                .build()
+            nm.notify(NOTIF_ID_FILE + ((System.currentTimeMillis() / 100L) % 20L).toInt(), notif)
         } catch (_: Exception) {}
     }
 

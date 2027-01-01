@@ -255,6 +255,50 @@ object ProtocolModels {
         }.toString()
     }
 
+    fun isImageFile(filename: String, mime: String): Boolean {
+        val m = mime.trim().lowercase()
+        if (m.startsWith("image/")) return true
+        val ext = filename.substringAfterLast('.', "").lowercase()
+        return ext in setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif")
+    }
+
+    fun guessMimeType(filename: String, fallbackMime: String = "application/octet-stream"): String {
+        val ext = filename.substringAfterLast('.', "").lowercase()
+        return when (ext) {
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "webp" -> "image/webp"
+            "gif" -> "image/gif"
+            "bmp" -> "image/bmp"
+            "heic", "heif" -> "image/heic"
+            "svg" -> "image/svg+xml"
+            "pdf" -> "application/pdf"
+            "txt", "log", "md", "csv", "json", "xml" -> "text/plain"
+            "html", "htm" -> "text/html"
+            "doc" -> "application/msword"
+            "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            "xls" -> "application/vnd.ms-excel"
+            "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            "ppt" -> "application/vnd.ms-powerpoint"
+            "pptx" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            "hwp", "hwpx" -> "application/x-hwp"
+            "zip" -> "application/zip"
+            "7z" -> "application/x-7z-compressed"
+            "rar" -> "application/vnd.rar"
+            "mp4" -> "video/mp4"
+            "webm" -> "video/webm"
+            "mov" -> "video/quicktime"
+            "mkv" -> "video/x-matroska"
+            "mp3" -> "audio/mpeg"
+            "m4a" -> "audio/mp4"
+            "wav" -> "audio/wav"
+            "ogg" -> "audio/ogg"
+            "flac" -> "audio/flac"
+            "apk" -> "application/vnd.android.package-archive"
+            else -> fallbackMime.ifBlank { "application/octet-stream" }
+        }
+    }
+
     private fun toHex(bytes: ByteArray): String {
         val sb = StringBuilder(bytes.size * 2)
         for (b in bytes) {

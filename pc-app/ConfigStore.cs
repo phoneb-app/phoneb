@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using System.Threading;
 using System.Web.Script.Serialization;
 
 namespace PhoneB
@@ -13,7 +15,7 @@ namespace PhoneB
     internal static class AppMeta
     {
         public const string AppName = "PhoneB";
-        public const string Version = "1.2.4";
+        public const string Version = "1.3.0";
         public const string GitHubRepo = "phoneb-app/phoneb";
         public const string WebsiteUrl = "https://phoneb-app.github.io/phoneb/";
         public const string LatestReleaseApi = "https://api.github.com/repos/phoneb-app/phoneb/releases/latest";
@@ -43,6 +45,7 @@ namespace PhoneB
         public bool clipboard_image_enabled = true;
         public string hotkey_send_clipboard = "Ctrl+Alt+B"; // Customizable (empty or "None" = disabled; avoids PoE2/Photoshop Ctrl+Alt+C conflict)
         public string hotkey_handoff_url = "Ctrl+Alt+H"; // Customizable (empty or "None" = disabled)
+        public string hotkey_toggle_privacy = ""; // Customizable (empty or "None" = disabled by default)
         public bool dnd_mode = false;
         public string reject_sms_text = "잠시 후 연락드릴게요";
         public string inbox_dir = "";
@@ -207,7 +210,7 @@ namespace PhoneB
         public static JavaScriptSerializer CreateSerializer()
         {
             JavaScriptSerializer ser = new JavaScriptSerializer();
-            ser.MaxJsonLength = 32 * 1024 * 1024;
+            ser.MaxJsonLength = 40 * 1024 * 1024;
             return ser;
         }
 
@@ -270,6 +273,7 @@ namespace PhoneB
                 if (string.IsNullOrEmpty(cfg.reject_sms_text)) { cfg.reject_sms_text = "잠시 후 연락드릴게요"; dirty = true; }
                 if (cfg.hotkey_send_clipboard == null) { cfg.hotkey_send_clipboard = "Ctrl+Alt+B"; dirty = true; }
                 if (cfg.hotkey_handoff_url == null) { cfg.hotkey_handoff_url = "Ctrl+Alt+H"; dirty = true; }
+                if (cfg.hotkey_toggle_privacy == null) { cfg.hotkey_toggle_privacy = ""; dirty = true; }
                 if (string.IsNullOrEmpty(cfg.inbox_dir))
                 {
                     cfg.inbox_dir = KnownFolders.GetDownloadsPath();
@@ -298,8 +302,63 @@ namespace PhoneB
                     Directory.CreateDirectory(dir);
                 }
                 string json = PrettyJson(CreateSerializer().Serialize(Data));
-                File.WriteAllText(ConfigPath, json, new UTF8Encoding(false));
-                RestrictFileToCurrentUser(ConfigPath);
+                string tmpPath = ConfigPath + ".tmp."
+                    + Process.GetCurrentProcess().Id.ToString()
+                    + "."
+                    + Thread.CurrentThread.ManagedThreadId.ToString();
+                bool swapped = false;
+                try
+                {
+                    byte[] utf8Bytes = new UTF8Encoding(false).GetBytes(json);
+                    using (FileStream fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        fs.Write(utf8Bytes, 0, utf8Bytes.Length);
+                        fs.Flush(true);
+                    }
+                    RestrictFileToCurrentUser(tmpPath);
+
+                    const int maxAttempts = 5;
+                    for (int attempt = 0; attempt < maxAttempts; attempt++)
+                    {
+                        try
+                        {
+                            if (File.Exists(ConfigPath))
+                            {
+                                File.Replace(tmpPath, ConfigPath, null, true);
+                            }
+                            else
+                            {
+                                File.Move(tmpPath, ConfigPath);
+                            }
+                            swapped = true;
+                            break;
+                        }
+                        catch (IOException)
+                        {
+                            if (attempt >= maxAttempts - 1 || !File.Exists(tmpPath)) throw;
+                            Thread.Sleep(25 * (attempt + 1));
+                        }
+                        catch (UnauthorizedAccessException)
+                        {
+                            if (attempt >= maxAttempts - 1 || !File.Exists(tmpPath)) throw;
+                            Thread.Sleep(25 * (attempt + 1));
+                        }
+                    }
+
+                    RestrictFileToCurrentUser(ConfigPath);
+                }
+                catch
+                {
+                    if (!swapped)
+                    {
+                        try
+                        {
+                            if (File.Exists(tmpPath)) File.Delete(tmpPath);
+                        }
+                        catch { }
+                    }
+                    throw;
+                }
             }
         }
 
